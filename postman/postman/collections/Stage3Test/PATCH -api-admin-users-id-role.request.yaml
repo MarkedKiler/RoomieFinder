@@ -1,0 +1,13 @@
+$kind: http-request
+name: PATCH /api/admin/users/:id/role
+description: ""
+url: http://localhost:5000/api/admin/users/101/role
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"role\": \"user\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0i4x}}"
+order: 8000

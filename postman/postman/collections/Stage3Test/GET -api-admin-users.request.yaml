@@ -1,0 +1,12 @@
+$kind: http-request
+name: GET /api/admin/users
+description: ""
+url: http://localhost:5000/api/admin/users?search=testuser
+method: GET
+queryParams:
+  search: testuser
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0le9}}"
+order: 6000

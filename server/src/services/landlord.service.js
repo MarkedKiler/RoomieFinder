@@ -1,0 +1,71 @@
+const ApiError = require('../utils/ApiError');
+const { signToken } = require('../utils/jwt');
+const landlordRepository = require('../repositories/landlord.repository');
+
+const registerLandlord = async (currentUser, payload) => {
+  const existingProfile = await landlordRepository.findByUserId(currentUser.id);
+  if (existingProfile) {
+    throw new ApiError(409, 'Bạn đã đăng ký hồ sơ chủ trọ rồi');
+  }
+
+  const existingCccd = await landlordRepository.findByCccd(payload.cccd);
+  if (existingCccd) {
+    throw new ApiError(409, 'Số CCCD đã được sử dụng');
+  }
+
+  const shouldUpgradeRole = currentUser.role === 'user';
+  const { landlord, updatedRole } = await landlordRepository.createWithRoleUpgrade(
+    {
+      user_id: currentUser.id,
+      display_name: payload.display_name,
+      cccd: payload.cccd,
+      contact_phone: payload.contact_phone,
+      contact_hours: payload.contact_hours,
+      zalo_or_messenger: payload.zalo_or_messenger,
+      address: payload.address,
+    },
+    shouldUpgradeRole
+  );
+
+  const finalRole = updatedRole || currentUser.role;
+  const token = signToken({ id: currentUser.id, role: finalRole });
+
+  return {
+    landlord,
+    role: finalRole,
+    token,
+  };
+};
+
+const getMyLandlordProfile = async (userId) => {
+  const landlord = await landlordRepository.findByUserId(userId);
+  if (!landlord) {
+    throw new ApiError(404, 'Bạn chưa có hồ sơ chủ trọ');
+  }
+  return landlord;
+};
+
+const updateMyLandlordProfile = async (userId, payload) => {
+  const existing = await landlordRepository.findByUserId(userId);
+  if (!existing) {
+    throw new ApiError(404, 'Bạn chưa có hồ sơ chủ trọ');
+  }
+
+  const updated = await landlordRepository.updateByUserId(userId, payload);
+  return updated;
+};
+
+const verifyLandlordByAdmin = async (landlordId, isVerified) => {
+  const updated = await landlordRepository.updateVerifyStatus(landlordId, isVerified);
+  if (!updated) {
+    throw new ApiError(404, 'Không tìm thấy hồ sơ chủ trọ');
+  }
+  return updated;
+};
+
+module.exports = {
+  registerLandlord,
+  getMyLandlordProfile,
+  updateMyLandlordProfile,
+  verifyLandlordByAdmin,
+};
