@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /api/landlords
+description: ""
+url: http://localhost:5000/api/landlords
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"display_name\": \"Nhà trọ Test\",\r
+
+    \  \"cccd\": \"012345678999\",\r
+
+    \  \"contact_phone\": \"0988776655\",\r
+
+    \  \"contact_hours\": \"08:00 - 21:00\",\r
+
+    \  \"address\": \"Quận Cầu Giấy, Hà Nội\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0le9}}"
+order: 3000

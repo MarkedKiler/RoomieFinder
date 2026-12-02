@@ -1,0 +1,13 @@
+$kind: http-request
+name: PATCH /api/admin/landlords/:id/verify
+description: ""
+url: http://localhost:5000/api/admin/landlords/51/verify
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"is_verified\": true\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0i4x}}"
+order: 7000

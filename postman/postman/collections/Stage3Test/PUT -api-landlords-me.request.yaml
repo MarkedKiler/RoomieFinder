@@ -1,0 +1,21 @@
+$kind: http-request
+name: PUT /api/landlords/me
+description: ""
+url: http://localhost:5000/api/landlords/me
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"display_name\": \"Nhà trọ Test Updated\",\r
+
+    \  \"contact_hours\": \"07:00 - 22:00\",\r
+
+    \  \"zalo_or_messenger\": \"https://zalo.me/0988776655\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0le9}}"
+order: 5000

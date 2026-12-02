@@ -1,0 +1,21 @@
+$kind: http-request
+name: PATCH /api/users/me
+description: ""
+url: http://localhost:5000/api/users/me
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \  \"full_name\": \"Nguyen Van Test\",\r
+
+    \  \"phone\": \"0988776655\",\r
+
+    \  \"avatar_url\": \"https://api.dicebear.com/7.x/avataaars/svg?seed=test\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0gje}}"
+order: 1000

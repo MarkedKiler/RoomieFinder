@@ -18,4 +18,9 @@ router.get('/health', async (req, res, next) => {
 // Giai đoạn 2: Auth routes
 router.use('/auth', require('./auth.routes'));
 
+// Giai đoạn 3: User, Landlord & Admin routes
+router.use('/users', require('./user.routes'));
+router.use('/landlords', require('./landlord.routes'));
+router.use('/admin', require('./admin.user.routes'));
+
 module.exports = router;
