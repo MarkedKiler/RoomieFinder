@@ -15,7 +15,7 @@ router.get('/health', async (req, res, next) => {
   }
 });
 
-// Giai đoạn 2: gắn auth.routes.js tại đây
-// router.use('/auth', require('./auth.routes'));
+// Giai đoạn 2: Auth routes
+router.use('/auth', require('./auth.routes'));
 
 module.exports = router;
