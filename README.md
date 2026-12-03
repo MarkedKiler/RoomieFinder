@@ -14,8 +14,8 @@ Nền tảng đăng tin tìm phòng trọ và bạn ở ghép.
 
 ### 1. Chuẩn bị Database (PostgreSQL)
 
-1. Tạo một database mới trong PostgreSQL (ví dụ: `roomie_finder`).
-2. Chạy file `database/RoomieFinderDB.sql` vào database vừa tạo để khởi tạo bảng và dữ liệu mẫu (100 users, 50 landlords, 1000 rooms, 15 amenities).
+1. Tạo một database mới trong PostgreSQL.
+2. Chạy file `database/RoomieFinderDB.sql` vào database vừa tạo để khởi tạo bảng và dữ liệu mẫu.
 
 ### 2. Cấu hình & chạy Backend (`server/`)
 
