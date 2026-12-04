@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Save, KeyRound } from 'lucide-react';
 import userApi from '../../api/user.api';
 import { useAuth } from '../../hooks/useAuth';
+import { useAutoDismiss } from '../../hooks/useAutoDismiss';
+import { getRoleLabel } from '../../utils/roles';
 
 const PHONE_REGEX = /^(0|\+84)[0-9]{9,10}$/;
 
@@ -26,6 +28,11 @@ export default function ProfilePage() {
   const [passwordErrors, setPasswordErrors] = useState({});
   const [passwordStatus, setPasswordStatus] = useState({ type: '', message: '' });
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const clearProfileStatus = useCallback(() => setProfileStatus({ type: '', message: '' }), []);
+  const clearPasswordStatus = useCallback(() => setPasswordStatus({ type: '', message: '' }), []);
+  useAutoDismiss(profileStatus.message, clearProfileStatus, 3000);
+  useAutoDismiss(passwordStatus.message, clearPasswordStatus, 3000);
 
   useEffect(() => {
     if (user) {
@@ -164,7 +171,7 @@ export default function ProfilePage() {
             <div>
               <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{user?.email}</div>
               <span className={`badge badge-${user?.role || 'user'}`} style={{ marginTop: 4 }}>
-                Vai trò: {user?.role}
+                Vai trò: {getRoleLabel(user?.role)}
               </span>
             </div>
           </div>

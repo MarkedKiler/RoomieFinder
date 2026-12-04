@@ -7,8 +7,34 @@ const findByEmail = async (email) => {
   const result = await db.query(
     `SELECT id, full_name, email, password_hash, phone, role, avatar_url, created_at, updated_at
      FROM users
-     WHERE email = $1`,
+     WHERE LOWER(email) = LOWER($1)`,
     [email]
+  );
+  return result.rows[0] || null;
+};
+
+const findByEmailOrPhone = async (identifier) => {
+  const cleaned = String(identifier || '').trim();
+  if (!cleaned) return null;
+
+  if (cleaned.includes('@')) {
+    return findByEmail(cleaned);
+  }
+
+  const normalized = cleaned.replace(/[\s.-]/g, '');
+  const altPhone = normalized.startsWith('+84')
+    ? `0${normalized.slice(3)}`
+    : normalized.startsWith('0')
+      ? `+84${normalized.slice(1)}`
+      : normalized;
+
+  const result = await db.query(
+    `SELECT id, full_name, email, password_hash, phone, role, avatar_url, created_at, updated_at
+     FROM users
+     WHERE phone = $1 OR phone = $2
+     ORDER BY id ASC
+     LIMIT 1`,
+    [normalized, altPhone]
   );
   return result.rows[0] || null;
 };
@@ -142,6 +168,7 @@ const removeById = async (id) => {
 
 module.exports = {
   findByEmail,
+  findByEmailOrPhone,
   findById,
   findByIdWithPassword,
   create,

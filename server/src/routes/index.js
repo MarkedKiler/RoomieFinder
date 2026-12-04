@@ -23,4 +23,8 @@ router.use('/users', require('./user.routes'));
 router.use('/landlords', require('./landlord.routes'));
 router.use('/admin', require('./admin.user.routes'));
 
+// Giai đoạn 4: Rooms & Roommates routes
+router.use('/rooms', require('./room.routes'));
+router.use('/roommates', require('./roommate.routes'));
+
 module.exports = router;
