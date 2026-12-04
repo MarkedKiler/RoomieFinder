@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Search, Trash2, XCircle } from 'lucide-react';
 import userApi from '../../api/user.api';
 import { useAuth } from '../../hooks/useAuth';
+import { useAutoDismiss } from '../../hooks/useAutoDismiss';
+import { ROLE_LABELS } from '../../utils/roles';
 import Loading from '../../components/common/Loading';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -18,6 +20,9 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', message: '' });
+
+  const clearFeedback = useCallback(() => setFeedback({ type: '', message: '' }), []);
+  useAutoDismiss(feedback.message, clearFeedback, 3000);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -115,7 +120,7 @@ export default function AdminUsersPage() {
 
         <select
           className="form-select"
-          style={{ width: 180 }}
+          style={{ width: 200 }}
           value={roleFilter}
           onChange={(e) => {
             setRoleFilter(e.target.value);
@@ -123,9 +128,9 @@ export default function AdminUsersPage() {
           }}
         >
           <option value="">Tất cả vai trò</option>
-          <option value="user">User</option>
-          <option value="landlord">Landlord</option>
-          <option value="admin">Admin</option>
+          <option value="user">{ROLE_LABELS.user}</option>
+          <option value="landlord">{ROLE_LABELS.landlord}</option>
+          <option value="admin">{ROLE_LABELS.admin}</option>
         </select>
       </div>
 
@@ -164,14 +169,14 @@ export default function AdminUsersPage() {
                       <td>
                         <select
                           className="form-select"
-                          style={{ width: 130, padding: '6px 8px' }}
+                          style={{ width: 160, padding: '6px 8px' }}
                           value={item.role}
                           disabled={isSelf}
                           onChange={(e) => handleRoleChange(item.id, e.target.value)}
                         >
-                          <option value="user">user</option>
-                          <option value="landlord">landlord</option>
-                          <option value="admin">admin</option>
+                          <option value="user">{ROLE_LABELS.user}</option>
+                          <option value="landlord">{ROLE_LABELS.landlord}</option>
+                          <option value="admin">{ROLE_LABELS.admin}</option>
                         </select>
                       </td>
                       <td>

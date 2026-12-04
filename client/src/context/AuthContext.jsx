@@ -7,12 +7,25 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [loading, setLoading] = useState(Boolean(localStorage.getItem('token')));
+  const [authNotice, setAuthNotice] = useState(null);
 
   const clearAuth = useCallback(() => {
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
   }, []);
+
+  const clearAuthNotice = useCallback(() => {
+    setAuthNotice(null);
+  }, []);
+
+  useEffect(() => {
+    if (!authNotice) return undefined;
+    const timer = setTimeout(() => {
+      setAuthNotice(null);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [authNotice]);
 
   const fetchMe = useCallback(async () => {
     const savedToken = localStorage.getItem('token');
@@ -25,9 +38,16 @@ export function AuthProvider({ children }) {
       setLoading(true);
       const res = await authApi.getMe();
       setUser(res.data);
+      setToken(savedToken);
       return res.data;
-    } catch {
+    } catch (err) {
       clearAuth();
+      if (err?.status === 401) {
+        setAuthNotice({
+          type: 'error',
+          message: err.message || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+        });
+      }
       return null;
     } finally {
       setLoading(false);
@@ -39,7 +59,14 @@ export function AuthProvider({ children }) {
   }, [fetchMe]);
 
   useEffect(() => {
-    const handleUnauthorized = () => clearAuth();
+    const handleUnauthorized = (event) => {
+      clearAuth();
+      setAuthNotice({
+        type: 'error',
+        message:
+          event?.detail?.message || 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+      });
+    };
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, [clearAuth]);
@@ -50,6 +77,10 @@ export function AuthProvider({ children }) {
     localStorage.setItem('token', newToken);
     setToken(newToken);
     setUser(loggedInUser);
+    setAuthNotice({
+      type: 'success',
+      message: res.message || 'Đăng nhập thành công!',
+    });
     return loggedInUser;
   };
 
@@ -59,11 +90,19 @@ export function AuthProvider({ children }) {
     localStorage.setItem('token', newToken);
     setToken(newToken);
     setUser(newUser);
+    setAuthNotice({
+      type: 'success',
+      message: res.message || 'Đăng ký tài khoản thành công!',
+    });
     return newUser;
   };
 
   const logout = () => {
     clearAuth();
+    setAuthNotice({
+      type: 'success',
+      message: 'Bạn đã đăng xuất thành công.',
+    });
   };
 
   const updateAuthTokenAndRefresh = async (newToken) => {
@@ -80,6 +119,8 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
+        authNotice,
+        clearAuthNotice,
         isAuthenticated: Boolean(user && token),
         login,
         register,

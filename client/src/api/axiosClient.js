@@ -29,7 +29,15 @@ axiosClient.interceptors.response.use(
 
       if (!isAuthEndpoint) {
         localStorage.removeItem('token');
-        window.dispatchEvent(new Event('auth:unauthorized'));
+        window.dispatchEvent(
+          new CustomEvent('auth:unauthorized', {
+            detail: {
+              message:
+                error.response?.data?.message ||
+                'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+            },
+          })
+        );
       }
     }
 

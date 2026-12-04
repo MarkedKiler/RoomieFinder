@@ -4,17 +4,20 @@ const { signToken } = require('../utils/jwt');
 const userRepository = require('../repositories/user.repository');
 
 const register = async ({ full_name, email, password, phone }) => {
-  const existingUser = await userRepository.findByEmail(email);
+  const normalizedEmail = email.trim().toLowerCase();
+  const existingUser = await userRepository.findByEmail(normalizedEmail);
   if (existingUser) {
-    throw new ApiError(409, 'Email đã được sử dụng');
+    throw new ApiError(409, 'Email đã được sử dụng', [
+      { field: 'email', message: 'Email đã được sử dụng' },
+    ]);
   }
 
   const passwordHash = await hashPassword(password);
   const user = await userRepository.create({
-    full_name,
-    email,
+    full_name: full_name.trim(),
+    email: normalizedEmail,
     password_hash: passwordHash,
-    phone,
+    phone: phone ? phone.trim() : null,
     role: 'user',
   });
 
@@ -23,15 +26,16 @@ const register = async ({ full_name, email, password, phone }) => {
   return { user, token };
 };
 
-const login = async ({ email, password }) => {
-  const userWithPassword = await userRepository.findByEmail(email);
+const login = async ({ identifier, email, password }) => {
+  const loginValue = String(identifier ?? email ?? '').trim();
+  const userWithPassword = await userRepository.findByEmailOrPhone(loginValue);
   if (!userWithPassword) {
-    throw new ApiError(401, 'Email hoặc mật khẩu không đúng');
+    throw new ApiError(401, 'Email/Số điện thoại hoặc mật khẩu không đúng');
   }
 
   const isMatch = await comparePassword(password, userWithPassword.password_hash);
   if (!isMatch) {
-    throw new ApiError(401, 'Email hoặc mật khẩu không đúng');
+    throw new ApiError(401, 'Email/Số điện thoại hoặc mật khẩu không đúng');
   }
 
   const { password_hash, ...user } = userWithPassword;

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Save } from 'lucide-react';
 import userApi from '../../api/user.api';
 import { useAuth } from '../../hooks/useAuth';
+import { useAutoDismiss } from '../../hooks/useAutoDismiss';
 import Loading from '../../components/common/Loading';
 
 const CCCD_REGEX = /^[0-9]{9,12}$/;
@@ -25,6 +26,9 @@ export default function BecomeLandlordPage() {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
+
+  const clearStatus = useCallback(() => setStatus({ type: '', message: '' }), []);
+  useAutoDismiss(status.message, clearStatus, 3000);
 
   useEffect(() => {
     const loadLandlord = async () => {
@@ -144,7 +148,7 @@ export default function BecomeLandlordPage() {
         {isExistingLandlord && (
           <span className={`badge ${isVerified ? 'badge-verified' : 'badge-pending'}`}>
             {isVerified ? <CheckCircle2 size={14} /> : <Clock size={14} />}
-            {isVerified ? 'Đã xác minh' : 'Chờ Admin xác minh'}
+            {isVerified ? 'Đã xác minh' : 'Chờ Quản trị viên xác minh'}
           </span>
         )}
       </div>
