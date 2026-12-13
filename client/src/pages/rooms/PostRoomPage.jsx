@@ -8,6 +8,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import roomApi from '../../api/room.api';
+import aiApi from '../../api/ai.api';
 import { useAuth } from '../../hooks/useAuth';
 import { useAutoDismiss } from '../../hooks/useAutoDismiss';
 import Loading from '../../components/common/Loading';
@@ -30,6 +31,7 @@ export default function PostRoomPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [feedback, setFeedback] = useState({ type: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const clearFeedback = useCallback(() => setFeedback({ type: '', message: '' }), []);
   useAutoDismiss(feedback.message, clearFeedback, 3000);
@@ -120,6 +122,22 @@ export default function PostRoomPage() {
         ? prev.amenity_ids.filter((item) => item !== id)
         : [...prev.amenity_ids, id],
     }));
+  };
+
+  const generateDescription = async () => {
+    if (!form.title.trim() || Number(form.price) <= 0 || Number(form.area) <= 0 || !form.district.trim()) {
+      setFeedback({type:'error',message:'Nhập tiêu đề, giá, diện tích và khu vực trước khi tạo mô tả AI'});
+      return;
+    }
+    setGenerating(true);
+    setFeedback({type:'',message:''});
+    try {
+      const selected = filterOptions.amenities.filter(a => form.amenity_ids.includes(a.id)).map(a=>a.name);
+      const response = await aiApi.generateDescription({title:form.title,price:Number(form.price),area:Number(form.area),district:form.district,amenities:selected});
+      setForm(previous=>({...previous,description:response.data.description}));
+      setFeedback({type:'success',message:'Đã tạo mô tả. Hãy đọc và chỉnh sửa trước khi đăng.'});
+    }catch(err){setFeedback({type:'error',message:err.message||'Không thể tạo mô tả AI; hãy nhập thủ công.'});}
+    finally{setGenerating(false);}
   };
 
   const handleSubmit = async (e) => {
@@ -298,6 +316,7 @@ export default function PostRoomPage() {
               value={form.description}
               onChange={handleChange}
             />
+            <button type="button" className="btn btn-outline btn-sm" style={{marginTop:8}} disabled={generating} onClick={generateDescription}>{generating?'Đang tạo mô tả...':'Tạo mô tả bằng AI'}</button>
           </div>
 
           {filterOptions.amenities.length > 0 && (
@@ -322,7 +341,6 @@ export default function PostRoomPage() {
           )}
 
           <button type="submit" className="btn btn-primary" disabled={submitting}>
-            <PlusCircle size={17} />
             {submitting ? 'Đang đăng tin...' : 'Đăng tin ngay'}
           </button>
         </form>
