@@ -7,24 +7,51 @@ const getFilters = async () => {
 };
 
 const listRooms = async (query = {}) => {
-  const page = Math.max(1, Number(query.page) || 1);
-  const limit = Math.min(48, Math.max(1, Number(query.limit) || 12));
-
+  // All query validation lives here; repository only receives safe normalized values.
+  const positiveInt = (value, defaultValue, maximum) => {
+    if (value === undefined || value === '') return defaultValue;
+    const n = Number(value);
+    if (!Number.isSafeInteger(n) || n < 1) throw new ApiError(400, 'Trang hoặc số lượng không hợp lệ');
+    return Math.min(n, maximum);
+  };
+  const nonnegative = (value, field) => {
+    if (value === undefined || value === '') return null;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) throw new ApiError(400, `${field} phải là số không âm`);
+    return n;
+  };
+  const page = positiveInt(query.page, 1, 100000);
+  const limit = positiveInt(query.limit, 12, 48);
+  const keyword = String(query.keyword || '').trim().slice(0, 150);
+  const district = String(query.district || '').trim().slice(0, 100);
+  const minPrice = nonnegative(query.minPrice, 'Giá tối thiểu');
+  const maxPrice = nonnegative(query.maxPrice, 'Giá tối đa');
+  const minArea = nonnegative(query.minArea, 'Diện tích tối thiểu');
+  const maxArea = nonnegative(query.maxArea, 'Diện tích tối đa');
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) throw new ApiError(400, 'Khoảng giá không hợp lệ');
+  if (minArea !== null && maxArea !== null && minArea > maxArea) throw new ApiError(400, 'Khoảng diện tích không hợp lệ');
+  const status = String(query.status || '').toLowerCase();
+  if (status && !['available', 'rented'].includes(status)) throw new ApiError(400, 'Trạng thái không hợp lệ');
+  const sort = String(query.sort || 'newest');
+  if (!['newest', 'oldest', 'price_asc', 'price_desc', 'area_asc', 'area_desc'].includes(sort)) {
+    throw new ApiError(400, 'Kiểu sắp xếp không hợp lệ');
+  }
+  const amenityIds = String(query.amenities || '')
+    .split(',').filter(Boolean).map(Number);
+  if (amenityIds.some((n) => !Number.isSafeInteger(n) || n < 1) || amenityIds.length > 50) {
+    throw new ApiError(400, 'Danh sách tiện ích không hợp lệ');
+  }
+  const filters = {
+    page, limit, keyword, district, minPrice, maxPrice, minArea, maxArea,
+    status, sort, amenityIds: [...new Set(amenityIds)],
+  };
   const [{ rooms, total }, stats] = await Promise.all([
-    roomRepository.findAll({ page, limit }),
+    roomRepository.findAll(filters),
     roomRepository.getStats(),
   ]);
-
-  return {
-    rooms,
-    stats,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit) || 1,
-    },
-  };
+  return { rooms, stats, pagination: {
+    page, limit, total, totalPages: Math.ceil(total / limit) || 1,
+  } };
 };
 
 const getRoomDetail = async (id) => {
@@ -51,6 +78,7 @@ const createRoom = async (currentUser, payload) => {
     amenity_ids: Array.isArray(payload.amenity_ids) ? payload.amenity_ids : [],
   });
 };
+
 
 module.exports = {
   getFilters,
