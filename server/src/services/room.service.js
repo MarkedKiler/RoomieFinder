@@ -80,9 +80,38 @@ const createRoom = async (currentUser, payload) => {
 };
 
 
+const assertRoomOwnership = async (user, id) => {
+  const room = await roomRepository.findById(Number(id));
+  if (!room) throw new ApiError(404,'Không tìm thấy tin phòng');
+  if (Number(room.owner_id) !== Number(user.id) && user.role !== 'admin') {
+    throw new ApiError(403,'Bạn chỉ có thể quản lý tin của mình');
+  }
+  return room;
+};
+const updateRoom = async (user,id,payload) => {
+  await assertRoomOwnership(user,id);
+  const data = {
+    title: payload.title.trim(), description: (payload.description || '').trim() || null,
+    price: Number(payload.price), area: Number(payload.area),
+    address: payload.address.trim(), district: payload.district.trim(),
+    status: payload.status || 'available',
+    amenity_ids: (payload.amenity_ids || []).map(Number),
+  };
+  return roomRepository.update(Number(id),data);
+};
+const changeStatus = async (user,id,status) => {
+  await assertRoomOwnership(user,id);
+  return roomRepository.updateStatus(Number(id),status);
+};
+const deleteRoom = async (user,id) => {
+  await assertRoomOwnership(user,id);
+  return roomRepository.remove(Number(id));
+};
+const myRooms = async (user) => roomRepository.findMine(user.id);
+
 module.exports = {
   getFilters,
   listRooms,
   getRoomDetail,
-  createRoom,
+  createRoom, updateRoom, changeStatus, deleteRoom, myRooms,
 };
