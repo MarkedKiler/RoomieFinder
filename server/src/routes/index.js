@@ -25,6 +25,7 @@ router.use('/admin', require('./admin.user.routes'));
 
 // Giai đoạn 4: Rooms & Roommates routes
 router.use('/rooms', require('./room.routes'));
+router.use('/saved-rooms', require('./saved-room.routes'));
 router.use('/roommates', require('./roommate.routes'));
 
 module.exports = router;

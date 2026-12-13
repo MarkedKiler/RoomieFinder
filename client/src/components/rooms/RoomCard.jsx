@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
+import SaveRoomButton from './SaveRoomButton';
 import { Award, MapPin, Maximize2 } from 'lucide-react';
 import { formatPrice, formatPricePerPerson, getRoomPhoto } from '../../utils/roomHelpers';
 
-export default function RoomCard({ room, showSplitPrice = false }) {
+export default function RoomCard({ room, showSplitPrice = false, allowSave = true, initialSaved = false, onSavedChange }) {
   const amenities = Array.isArray(room.amenities) ? room.amenities : [];
   const visibleAmenities = amenities.slice(0, 3);
   const remainingCount = amenities.length - visibleAmenities.length;
 
   return (
-    <Link to={`/rooms/${room.id}`} className="room-card">
+    <article className="room-card room-card-with-action">
+      <Link to={`/rooms/${room.id}`} className="room-card-clickable">
       <div className="room-card-media">
         <img
           src={getRoomPhoto(room.id)}
@@ -66,6 +68,8 @@ export default function RoomCard({ room, showSplitPrice = false }) {
           </div>
         )}
       </div>
-    </Link>
+      </Link>
+      {allowSave && <div className="room-card-action"><SaveRoomButton key={`${room.id}-${initialSaved}`} roomId={room.id} initialSaved={initialSaved} onChanged={onSavedChange}/></div>}
+    </article>
   );
 }

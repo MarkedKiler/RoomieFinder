@@ -8,6 +8,7 @@ import HomePage from '../pages/rooms/HomePage';
 import RoommatePage from '../pages/rooms/RoommatePage';
 import PostRoomPage from '../pages/rooms/PostRoomPage';
 import RoomDetailPage from '../pages/rooms/RoomDetailPage';
+import SavedRoomsPage from '../pages/rooms/SavedRoomsPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import ProfilePage from '../pages/profile/ProfilePage';
@@ -35,6 +36,7 @@ export default function AppRouter() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/saved-rooms" element={<SavedRoomsPage />} />
             <Route path="/landlord-profile" element={<BecomeLandlordPage />} />
           </Route>
         </Route>

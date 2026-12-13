@@ -113,6 +113,7 @@ export default function Navbar() {
             Đăng tin phòng
           </NavLink>
 
+          {isAuthenticated && <NavLink to="/saved-rooms" onClick={closeAllMenus} className={({isActive})=>`nav-tab ${isActive?'active':''}`}>Tin đã lưu</NavLink>}
           {isAuthenticated && user?.role === 'admin' && (
             <NavLink
               to="/admin/users"
