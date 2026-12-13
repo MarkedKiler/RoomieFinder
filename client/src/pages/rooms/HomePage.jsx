@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import roomApi from '../../api/room.api';
+import savedRoomApi from '../../api/savedRoom.api';
 import { useAuth } from '../../hooks/useAuth';
 import RoomCard from '../../components/rooms/RoomCard';
 import RoomSearchFilters from '../../components/rooms/RoomSearchFilters';
@@ -33,7 +34,8 @@ function buildParams(filters, page) {
 }
 
 export default function HomePage({ isAdvancedPage = false }) {
-  const { authNotice, clearAuthNotice } = useAuth();
+  const { authNotice, clearAuthNotice, isAuthenticated } = useAuth();
+  const [savedIds,setSavedIds] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [stats, setStats] = useState({ total_rooms: 0, available_rooms: 0 });
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
@@ -74,6 +76,14 @@ export default function HomePage({ isAdvancedPage = false }) {
       .catch((err) => { if (active) setFilterError(err.message || 'Không tải được danh sách khu vực và tiện ích'); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!isAuthenticated) { setSavedIds([]); return undefined; }
+    savedRoomApi.list().then(res => {if(active) setSavedIds((res.data||[]).map(x=>x.id));})
+      .catch(()=>{if(active)setSavedIds([]);});
+    return ()=>{active=false;};
+  },[isAuthenticated]);
 
   const applyFilters = (next) => {
     setPage(1);
@@ -117,7 +127,7 @@ export default function HomePage({ isAdvancedPage = false }) {
       ) : (
         <>
           <div className="rooms-grid">
-            {rooms.map((room) => <RoomCard key={room.id} room={room} />)}
+            {rooms.map((room) => <RoomCard key={room.id} room={room} initialSaved={savedIds.includes(room.id)} onSavedChange={saved=>setSavedIds(current=>saved?[...new Set([...current,room.id])]:current.filter(id=>id!==room.id))} />)}
           </div>
           <div className="pagination" style={{ marginTop: 28 }}>
             <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>

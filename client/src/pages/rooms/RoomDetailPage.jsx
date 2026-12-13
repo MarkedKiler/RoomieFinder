@@ -11,12 +11,17 @@ import {
   Sparkles,
 } from 'lucide-react';
 import roomApi from '../../api/room.api';
+import SaveRoomButton from '../../components/rooms/SaveRoomButton';
+import savedRoomApi from '../../api/savedRoom.api';
+import { useAuth } from '../../hooks/useAuth';
 import { formatPrice, getRoomPhoto } from '../../utils/roomHelpers';
 import Loading from '../../components/common/Loading';
 import ErrorState from '../../components/common/ErrorState';
 
 export default function RoomDetailPage() {
   const { id } = useParams();
+  const { isAuthenticated } = useAuth();
+  const [isSaved,setIsSaved] = useState(false);
   const navigate = useNavigate();
 
   const [room, setRoom] = useState(null);
@@ -39,7 +44,15 @@ export default function RoomDetailPage() {
   useEffect(() => {
     fetchDetail();
   }, [fetchDetail]);
+  useEffect(()=>{
+    let active=true;
+    if(!isAuthenticated){setIsSaved(false);return undefined;}
+    savedRoomApi.list().then(r=>{if(active)setIsSaved((r.data||[]).some(x=>String(x.id)===String(id)));}).catch(()=>{});
+    return ()=>{active=false;};
+  },[isAuthenticated,id]);
 
+  // Favorite status is per-user and never exposed to visitors.
+  // The room itself remains public.
   if (loading) {
     return <Loading message="Đang tải chi tiết phòng trọ..." />;
   }
@@ -88,6 +101,7 @@ export default function RoomDetailPage() {
             )}
           </div>
 
+          <div style={{marginTop:12}}><SaveRoomButton key={`${room.id}-${isSaved}`} roomId={room.id} initialSaved={isSaved} onChanged={setIsSaved}/></div>
           <h1 style={{ margin: '12px 0 8px', fontSize: '1.55rem', lineHeight: 1.3 }}>
             {room.title}
           </h1>
