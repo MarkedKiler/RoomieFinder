@@ -56,6 +56,9 @@ export default function RoommatePage() {
   const [posts, setPosts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [page, setPage] = useState(1);
+  const [draftSearch,setDraftSearch]=useState('');
+  const [keyword,setKeyword]=useState('');
+  const [postType,setPostType]=useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -92,7 +95,7 @@ export default function RoommatePage() {
       setLoading(true);
       setError('');
 
-      const res = await roommateApi.getPosts({ page, limit: 10 });
+      const res = await roommateApi.getPosts({ page, limit: 10, keyword, postType });
       setPosts(res.data.posts || []);
       setPagination(res.data.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 });
     } catch (err) {
@@ -100,7 +103,7 @@ export default function RoommatePage() {
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, keyword, postType]);
 
   useEffect(() => {
     fetchPosts();
@@ -223,6 +226,16 @@ export default function RoommatePage() {
         </button>
       </section>
 
+      <div className="roommate-search-controls card">
+        <div className="roommate-tabs">
+          {[['','Tất cả'],['has_room','Đã có phòng'],['seeking_room','Đang tìm phòng']].map(([value,label])=><button type="button" key={value} className={`btn btn-sm ${postType===value?'btn-primary':'btn-outline'}`} onClick={()=>{setPostType(value);setPage(1);}}>{label}</button>)}
+        </div>
+        <form className="roommate-search-form" onSubmit={e=>{e.preventDefault();setKeyword(draftSearch.trim());setPage(1);}}>
+          <input className="form-input" placeholder="Tìm theo khu vực, từ khóa..." aria-label="Tìm tin ở ghép" value={draftSearch} onChange={e=>setDraftSearch(e.target.value)}/>
+          <button type="submit" className="btn btn-primary">Tìm kiếm</button>
+          <button type="button" className="btn btn-outline" onClick={()=>{setDraftSearch('');setKeyword('');setPostType('');setPage(1);}}>Xóa lọc</button>
+        </form>
+      </div>
       <div className="rm-layout">
         <div className="rm-list-col">
           {loading ? (

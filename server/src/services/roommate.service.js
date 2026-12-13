@@ -2,10 +2,15 @@ const ApiError = require('../utils/ApiError');
 const roommateRepository = require('../repositories/roommate.repository');
 
 const listPosts = async (query = {}) => {
-  const page = Math.max(1, Number(query.page) || 1);
-  const limit = Math.min(30, Math.max(1, Number(query.limit) || 10));
-
-  const { posts, total } = await roommateRepository.findAll({ page, limit });
+  const ApiError = require('../utils/ApiError');
+  const page = query.page === undefined ? 1 : Number(query.page);
+  const limit = query.limit === undefined ? 10 : Number(query.limit);
+  if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(limit)||limit<1||limit>30)
+    throw new ApiError(400,'Phân trang không hợp lệ');
+  const keyword=String(query.keyword||'').trim().slice(0,120);
+  const postType=String(query.postType||'');
+  if(postType && !['has_room','seeking_room'].includes(postType))throw new ApiError(400,'Loại tin không hợp lệ');
+  const { posts, total } = await roommateRepository.findAll({ page, limit, keyword, postType });
 
   return {
     posts,
