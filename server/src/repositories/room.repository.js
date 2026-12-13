@@ -31,51 +31,63 @@ const getStats = async () => {
   return result.rows[0];
 };
 
-const findAll = async ({ page = 1, limit = 12 } = {}) => {
-  const offset = (page - 1) * limit;
+// User values are always parameters. Sort expressions are fixed, never raw input.
+const SORT_SQL = Object.freeze({
+  newest: 'r.created_at DESC, r.id DESC',
+  oldest: 'r.created_at ASC, r.id ASC',
+  price_asc: 'r.price ASC, r.id DESC',
+  price_desc: 'r.price DESC, r.id DESC',
+  area_asc: 'r.area ASC, r.id DESC',
+  area_desc: 'r.area DESC, r.id DESC',
+});
 
-  const countResult = await db.query(
-    `SELECT COUNT(*)::int AS total
-     FROM rooms`
-  );
+const findAll = async ({
+  page = 1, limit = 12, keyword = '', district = '',
+  minPrice = null, maxPrice = null, minArea = null, maxArea = null,
+  status = '', sort = 'newest', amenityIds = [],
+} = {}) => {
+  const clauses = [];
+  const params = [];
+  const add = (value) => { params.push(value); return `$${params.length}`; };
 
+  if (keyword) {
+    // ILIKE includes literal keyword; escape SQL wildcard characters in user text.
+    const escaped = keyword.replace(/[\\%_]/g, '\\$&');
+    const p = add(`%${escaped}%`);
+    clauses.push(`(r.title ILIKE ${p} ESCAPE '\\' OR r.address ILIKE ${p} ESCAPE '\\' OR COALESCE(r.district, '') ILIKE ${p} ESCAPE '\\')`);
+  }
+  if (district) clauses.push(`r.district = ${add(district)}`);
+  if (minPrice !== null) clauses.push(`r.price >= ${add(minPrice)}`);
+  if (maxPrice !== null) clauses.push(`r.price <= ${add(maxPrice)}`);
+  if (minArea !== null) clauses.push(`r.area >= ${add(minArea)}`);
+  if (maxArea !== null) clauses.push(`r.area <= ${add(maxArea)}`);
+  if (status) clauses.push(`r.status = ${add(status)}`);
+  if (amenityIds.length) {
+    const p = add(amenityIds);
+    // Requires ALL selected amenities; no duplication of rooms in result.
+    clauses.push(`(SELECT COUNT(DISTINCT ra.amenity_id)::int FROM room_amenities ra
+       WHERE ra.room_id = r.id AND ra.amenity_id = ANY(${p}::int[])) = ${amenityIds.length}`);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  const countResult = await db.query(`SELECT COUNT(*)::int AS total FROM rooms r ${where}`, params);
+  const limitParam = add(limit);
+  const offsetParam = add((page - 1) * limit);
   const roomsResult = await db.query(
-    `SELECT
-       r.id,
-       r.owner_id,
-       r.landlord_id,
-       r.title,
-       r.description,
-       r.price::bigint AS price,
-       r.area::float AS area,
-       r.address,
-       r.district,
-       r.status,
-       r.created_at,
-       r.updated_at,
-       l.display_name AS landlord_name,
-       l.contact_phone AS landlord_phone,
+    `SELECT r.id, r.owner_id, r.landlord_id, r.title, r.description,
+       r.price::bigint AS price, r.area::float AS area, r.address, r.district,
+       r.status, r.created_at, r.updated_at,
+       l.display_name AS landlord_name, l.contact_phone AS landlord_phone,
        COALESCE(l.is_verified, FALSE) AS landlord_verified,
-       COALESCE(
-         (
-           SELECT json_agg(json_build_object('id', a.id, 'name', a.name, 'icon', a.icon) ORDER BY a.id)
-           FROM room_amenities ra
-           JOIN amenities a ON a.id = ra.amenity_id
-           WHERE ra.room_id = r.id
-         ),
-         '[]'::json
-       ) AS amenities
-     FROM rooms r
-     LEFT JOIN landlords l ON l.id = r.landlord_id
-     ORDER BY r.created_at DESC, r.id DESC
-     LIMIT $1 OFFSET $2`,
-    [limit, offset]
+       COALESCE((SELECT json_agg(json_build_object('id', a.id, 'name', a.name, 'icon', a.icon) ORDER BY a.id)
+         FROM room_amenities ra JOIN amenities a ON a.id = ra.amenity_id
+         WHERE ra.room_id = r.id), '[]'::json) AS amenities
+     FROM rooms r LEFT JOIN landlords l ON l.id = r.landlord_id
+     ${where}
+     ORDER BY ${SORT_SQL[sort] || SORT_SQL.newest}
+     LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    params
   );
-
-  return {
-    rooms: roomsResult.rows,
-    total: countResult.rows[0].total,
-  };
+  return { rooms: roomsResult.rows, total: countResult.rows[0].total };
 };
 
 const findById = async (id) => {
@@ -167,6 +179,7 @@ const create = async ({
     client.release();
   }
 };
+
 
 module.exports = {
   getFilterOptions,
