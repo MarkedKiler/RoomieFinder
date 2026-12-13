@@ -8,6 +8,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import roomApi from '../../api/room.api';
+import { isValidDecimal } from '../../utils/decimalValues';
 import aiApi from '../../api/ai.api';
 import { useAuth } from '../../hooks/useAuth';
 import { useAutoDismiss } from '../../hooks/useAutoDismiss';
@@ -92,11 +93,11 @@ export default function PostRoomPage() {
     if (!form.title.trim() || form.title.trim().length < 5) {
       errors.title = 'Tiêu đề tin đăng phải có ít nhất 5 ký tự';
     }
-    if (!form.price || Number(form.price) <= 0) {
-      errors.price = 'Giá thuê phải lớn hơn 0';
+    if (!isValidDecimal(form.price, 100000, 999999999999.99)) {
+      errors.price = 'Giá thuê tối thiểu 100.000 VNĐ, tối đa 2 chữ số thập phân';
     }
-    if (!form.area || Number(form.area) <= 0) {
-      errors.area = 'Diện tích phải lớn hơn 0 m²';
+    if (!isValidDecimal(form.area, 5, 1000)) {
+      errors.area = 'Diện tích từ 5 đến 1.000 m², tối đa 2 chữ số thập phân';
     }
     if (!form.district.trim()) {
       errors.district = 'Vui lòng nhập hoặc chọn khu vực';
@@ -222,7 +223,7 @@ export default function PostRoomPage() {
                 name="price"
                 type="number"
                 min="100000"
-                step="100000"
+                step="any"
                 className={`form-input ${fieldErrors.price ? 'is-invalid' : ''}`}
                 placeholder="VD: 3500000"
                 value={form.price}
@@ -240,7 +241,7 @@ export default function PostRoomPage() {
                 name="area"
                 type="number"
                 min="5"
-                step="0.5"
+                step="any"
                 className={`form-input ${fieldErrors.area ? 'is-invalid' : ''}`}
                 placeholder="VD: 28"
                 value={form.area}

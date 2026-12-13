@@ -1,4 +1,5 @@
 const { body, param } = require('express-validator');
+const { hasAtMostTwoDecimals } = require('./decimal.validator');
 
 const createRoommateValidator = [
   body('post_type')
@@ -24,8 +25,8 @@ const createRoommateValidator = [
   body('price')
     .notEmpty()
     .withMessage('Giá phòng / Ngân sách không được để trống')
-    .isFloat({ gt: 0 })
-    .withMessage('Giá phòng phải lớn hơn 0'),
+    .custom(value => hasAtMostTwoDecimals(value))
+    .withMessage('Giá phòng phải lớn hơn 0 và có tối đa 2 chữ số thập phân'),
 
   body('gender_preference')
     .optional()

@@ -8,7 +8,7 @@ const findAll = async ({page=1,limit=10,keyword='',postType=''}={})=>{
   const countRes=await db.query(`SELECT COUNT(*)::int AS total FROM roommate_posts rp ${where}`,args);
   args.push(limit,(page-1)*limit);
   const listRes=await db.query(`SELECT rp.id,rp.user_id,rp.post_type,rp.title,rp.location,
-    rp.price::bigint AS price,rp.gender_preference,rp.description,rp.contact_phone,
+    rp.price::float8 AS price,rp.gender_preference,rp.description,rp.contact_phone,
     rp.zalo_link,rp.image_url,rp.created_at,rp.updated_at,u.full_name AS author_name,u.avatar_url AS author_avatar
     FROM roommate_posts rp JOIN users u ON u.id=rp.user_id ${where}
     ORDER BY rp.created_at DESC,rp.id DESC LIMIT $${args.length-1} OFFSET $${args.length}`,args);
@@ -23,7 +23,7 @@ const findById = async (id) => {
        rp.post_type,
        rp.title,
        rp.location,
-       rp.price::bigint AS price,
+       rp.price::float8 AS price,
        rp.gender_preference,
        rp.description,
        rp.contact_phone,

@@ -1,3 +1,4 @@
+import { formatArea } from '../../utils/decimalValues';
 import { Link } from 'react-router-dom';
 import SaveRoomButton from './SaveRoomButton';
 import { Award, MapPin, Maximize2 } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function RoomCard({ room, showSplitPrice = false, allowSave = tru
 
         <span className="room-metric-pill">
           <Maximize2 size={12} />
-          {Number(room.area).toFixed(0)} m²
+          {formatArea(room.area)} m²
         </span>
       </div>
 
