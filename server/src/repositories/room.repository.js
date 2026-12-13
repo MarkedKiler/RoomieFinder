@@ -181,10 +181,49 @@ const create = async ({
 };
 
 
+// Changes to a room and its amenities must commit or roll back together.
+const update = async (id, payload) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(`UPDATE rooms SET
+      title=$2, description=$3, price=$4, area=$5, address=$6, district=$7,
+      status=$8, updated_at=CURRENT_TIMESTAMP WHERE id=$1 RETURNING id`,
+      [id, payload.title, payload.description, payload.price, payload.area, payload.address, payload.district, payload.status]);
+    if (!result.rowCount) { await client.query('ROLLBACK'); return null; }
+    await client.query('DELETE FROM room_amenities WHERE room_id=$1',[id]);
+    for (const amenityId of [...new Set(payload.amenity_ids || [])]) {
+      await client.query(`INSERT INTO room_amenities (room_id, amenity_id)
+        VALUES ($1,$2) ON CONFLICT DO NOTHING`,[id,amenityId]);
+    }
+    await client.query('COMMIT');
+    return findById(id);
+  } catch (e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
+};
+const updateStatus = async (id, status) => {
+  const result = await db.query(`UPDATE rooms SET status=$2,updated_at=CURRENT_TIMESTAMP
+    WHERE id=$1 RETURNING id`,[id,status]);
+  return result.rowCount ? findById(id) : null;
+};
+const remove = async (id) => {
+  const result = await db.query('DELETE FROM rooms WHERE id=$1 RETURNING id',[id]);
+  return Boolean(result.rowCount);
+};
+const findMine = async (ownerId) => {
+  const result = await db.query(`SELECT r.id,r.owner_id,r.title,r.description,r.price::bigint AS price,
+    r.area::float AS area,r.address,r.district,r.status,r.created_at,
+    COALESCE((SELECT json_agg(json_build_object('id',a.id,'name',a.name) ORDER BY a.id)
+      FROM room_amenities ra JOIN amenities a ON a.id=ra.amenity_id WHERE ra.room_id=r.id),'[]'::json) AS amenities
+    FROM rooms r WHERE r.owner_id=$1 ORDER BY r.created_at DESC,r.id DESC`,[ownerId]);
+  return result.rows;
+};
+
 module.exports = {
   getFilterOptions,
   getStats,
   findAll,
   findById,
   create,
+  update, updateStatus, remove, findMine,
 };

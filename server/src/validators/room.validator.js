@@ -55,7 +55,14 @@ const createRoomValidator = [
     .withMessage('Danh sách tiện ích không hợp lệ'),
 ];
 
+const updateStatusValidator = [
+  body('status').isIn(['available','rented']).withMessage('Trạng thái không hợp lệ'),
+];
+// ensure selected amenities are valid integer keys
+createRoomValidator.push(
+  body('amenity_ids.*').isInt({min:1}).withMessage('ID tiện ích không hợp lệ')
+);
 module.exports = {
   roomIdParamValidator,
-  createRoomValidator,
+  createRoomValidator, updateStatusValidator,
 };

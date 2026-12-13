@@ -34,9 +34,24 @@ const createRoom = asyncHandler(async (req, res) => {
   });
 });
 
+
+const myRooms = asyncHandler(async (req,res) => {
+  res.json({success:true,data:await roomService.myRooms(req.user)});
+});
+const updateRoom = asyncHandler(async (req,res) => {
+  res.json({success:true,message:'Cập nhật tin thành công',data:await roomService.updateRoom(req.user,req.params.id,req.body)});
+});
+const updateRoomStatus = asyncHandler(async (req,res) => {
+  res.json({success:true,message:'Đổi trạng thái thành công',data:await roomService.changeStatus(req.user,req.params.id,req.body.status)});
+});
+const deleteRoom = asyncHandler(async (req,res) => {
+  await roomService.deleteRoom(req.user,req.params.id);
+  res.json({success:true,message:'Đã xóa tin phòng'});
+});
+
 module.exports = {
   getFilters,
   listRooms,
   getRoomDetail,
-  createRoom,
+  createRoom, myRooms, updateRoom, updateRoomStatus, deleteRoom,
 };
