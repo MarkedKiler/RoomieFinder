@@ -138,3 +138,11 @@ Mọi lỗi API đều đi qua `error.middleware.js` và trả về cùng cấu 
   ]
 }
 ```
+
+## Bổ sung: tìm kiếm, phòng đã lưu và quản lý tin (bản tích hợp)
+
+Phần mở rộng gồm tìm kiếm/lọc/sắp xếp và phân trang phòng, trang `/saved-rooms`, trang `/my-rooms`, sửa tin `/rooms/:id/edit`, cập nhật trạng thái, xóa tin, tìm kiếm tin ở ghép, và công cụ tạo mô tả AI ở form đăng tin.
+
+Xem **[PROJECT_COMPLETION_GUIDE.md](./PROJECT_COMPLETION_GUIDE.md)** để biết endpoint, phân quyền, cách cấu hình PostgreSQL, biến môi trường, kiểm thử và deploy. AI tùy chọn, không chặn việc đăng tin nếu thiếu khóa.
+
+Các nút chức năng bổ sung đều có tên rõ ràng như Lưu tin, Bỏ lưu, Edit, Save, Delete, Đánh dấu đã thuê và Xóa lọc.
