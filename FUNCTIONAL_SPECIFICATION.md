@@ -1,11 +1,11 @@
-# FUNCTIONAL SPECIFICATION — ROOMIE FINDER
+# FUNCTIONAL SPECIFICATION — TIỆN TRỌ (ROOMIE FINDER)
 
 ## 1. Giới thiệu tổng quan
 
-**Roomie Finder** là nền tảng web hỗ trợ sinh viên và người đi làm tìm kiếm phòng trọ, tìm bạn ở ghép và giúp chủ trọ đăng tin, quản lý phòng cho thuê một cách trực quan, minh bạch.
+**Tiện Trọ (Roomie Finder)** là nền tảng web hỗ trợ sinh viên và người đi làm tìm kiếm phòng trọ, tìm bạn ở ghép và giúp chủ trọ đăng tin, quản lý phòng cho thuê một cách trực quan, minh bạch.
 
 - **Stack công nghệ:** React (Vite) + Node.js (Express) + PostgreSQL.
-- **Trạng thái hiện tại:** Đã hoàn thành toàn bộ phần **Database, Bộ khung hệ thống, Xác thực (Auth), Phân quyền, Quản lý Hồ sơ, Chủ trọ và Quản trị người dùng (Admin)**. Các chức năng về **Phòng trọ (CRUD, Tìm kiếm/Lọc, Lưu tin, AI)** đang trong lộ trình hoàn thiện tiếp theo.
+- **Trạng thái hiện tại:** Đã hoàn thiện đầy đủ các phân hệ **Database & Migrations, Xác thực Gmail OTP & Phân quyền, Trang chủ & Danh sách trọ nâng cao, CRUD Phòng trọ, Lưu phòng yêu thích, Tìm bạn ở ghép, Gợi ý mô tả AI và Quản trị người dùng / Chủ trọ**.
 
 ---
 
@@ -15,55 +15,64 @@ Hệ thống hỗ trợ 3 vai trò chính (lưu tại `users.role`):
 
 | Vai trò | Mô tả | Quyền hạn chính |
 |---|---|---|
-| `user` | Người tìm phòng (mặc định khi đăng ký) | Quản lý hồ sơ cá nhân, đổi mật khẩu, đăng ký làm chủ trọ, xem/tìm kiếm và lưu tin phòng trọ |
-| `landlord` | Chủ trọ (sau khi đăng ký hồ sơ `landlords`) | Toàn bộ quyền của `user` + quản lý hồ sơ chủ trọ, đăng/sửa/xóa và cập nhật trạng thái phòng trọ của mình |
-| `admin` | Quản trị viên | Quản lý danh sách người dùng, thay đổi vai trò, xóa tài khoản, xác minh (`is_verified`) hồ sơ chủ trọ, kiểm duyệt tin đăng |
+| `user` | Người tìm phòng (mặc định khi đăng ký) | Quản lý hồ sơ cá nhân, đổi mật khẩu, xem/tìm kiếm phòng, lưu tin phòng yêu thích, đăng/xóa tin tìm bạn ở ghép, đăng ký làm chủ trọ |
+| `landlord` | Chủ trọ (sau khi đăng ký hồ sơ `landlords`) | Toàn bộ quyền của `user` + quản lý hồ sơ chủ trọ, đăng/sửa/xóa và đổi trạng thái (`available` / `rented`) tin phòng của mình, dùng AI tạo mô tả phòng |
+| `admin` | Quản trị viên | Quản lý danh sách người dùng, thay đổi vai trò, xóa tài khoản, duyệt/hủy duyệt hoặc từ chối đơn đăng ký chủ trọ, quản lý/chỉnh sửa tin phòng |
 
 ---
 
 ## 3. Đặc tả chức năng
 
-### 3.1. Nhóm chức năng đã hoàn thành
-
-#### A. Xác thực tài khoản (Authentication)
-- **Đăng ký (`POST /api/auth/register`):**
+### A. Xác thực tài khoản & Bảo mật (Authentication)
+- **Đăng ký & Chống trùng email (`POST /api/auth/register`):**
   - Nhập họ tên, email, mật khẩu (tối thiểu 6 ký tự), số điện thoại (tùy chọn).
-  - Kiểm tra trùng email (`409 Conflict`), validate dữ liệu ở cả Frontend và Backend.
-  - Mật khẩu được hash bằng `bcrypt` trước khi lưu DB; tài khoản mới mặc định có vai trò `user`.
+  - Ràng buộc **1 email – 1 tài khoản** (chuẩn hóa chữ thường, kiểm tra trùng ở service lẫn unique index trong DB, trả `409 Conflict` nếu đã tồn tại).
+  - Mật khẩu được hash bằng `bcrypt` (10 salt rounds) trước khi lưu.
+  - Tài khoản mới mặc định có `role = 'user'` và `is_verified = false`.
+- **Xác thực Gmail bằng mã OTP 6 số (`POST /api/auth/verify-email`, `POST /api/auth/resend-verification`):**
+  - Sau khi đăng ký, hệ thống sinh mã OTP 6 số (có thời hạn hết hạn, mặc định 10 phút) và gửi qua Gmail SMTP (`nodemailer`). Nếu chưa cấu hình SMTP trong `.env`, hệ thống tự chạy chế độ Dev OTP Fallback để vẫn kiểm thử được toàn bộ luồng.
+  - Có nút **Gửi lại mã OTP** kèm bộ đếm ngược 60 giây chống spam.
+  - Xác thực thành công mới cấp JWT token đăng nhập.
 - **Đăng nhập (`POST /api/auth/login`):**
-  - Xác thực email và mật khẩu bằng `bcrypt.compare`.
-  - Trả về JWT token (chứa `{ id, role }`) và thông tin người dùng (ẩn `password_hash`).
-- **Đăng xuất:** Xóa token khỏi `localStorage` ở Frontend và đưa về trang đăng nhập.
-- **Phiên đăng nhập (`GET /api/auth/me`):** Tự động khôi phục thông tin người dùng khi tải lại trang nếu còn token hợp lệ; tự động đăng xuất khi gặp lỗi `401`.
+  - Hỗ trợ đăng nhập bằng **Email hoặc Số điện thoại** + mật khẩu.
+  - Chặn tài khoản chưa xác thực email (`403 Forbidden`) và cung cấp lối tắt chuyển ngay sang màn hình nhập OTP.
+- **Đăng xuất & Khôi phục phiên (`GET /api/auth/me`):**
+  - Tự động khôi phục phiên đăng nhập từ `localStorage` khi tải lại trang; tự động đăng xuất khi gặp lỗi `401`.
 
-#### B. Quản lý hồ sơ cá nhân (`/profile`)
-- **Cập nhật thông tin (`PATCH /api/users/me`):** Cho phép đổi họ tên, số điện thoại, avatar URL (có xem trước ảnh đại diện).
-- **Đổi mật khẩu (`PATCH /api/users/me/password`):** Yêu cầu nhập đúng mật khẩu hiện tại, mật khẩu mới tối thiểu 6 ký tự và khác mật khẩu cũ.
+### B. Trang chủ & Danh sách trọ (`/`, `/tim-tro`, `/rooms/:id`)
+- **Trang chủ (`/`):**
+  - Hero Banner với thanh **tìm kiếm nhanh 1 dòng** (nhập từ khóa → điều hướng sang `/tim-tro?keyword=...`).
+  - Các **chip lối tắt** theo mức giá phổ biến và khu vực nổi bật (bấm để lọc ngay tại `/tim-tro`).
+  - Hiển thị **6 phòng trọ mới đăng nhất** cùng nút **Xem tất cả** và khối giới thiệu ưu điểm nền tảng.
+- **Danh sách trọ (`/tim-tro`):**
+  - Tìm kiếm theo từ khóa (tiêu đề, địa chỉ, khu vực).
+  - Lọc đa tiêu chí: **Khu vực**, **Khoảng giá**, **Diện tích**, **Trạng thái** (`Còn trống` / `Đã thuê`), **Tiện ích** (`amenities`).
+  - Sắp xếp (Mới nhất, Giá tăng dần, Giá giảm dần, Diện tích lớn nhất) và phân trang 12 phòng/trang.
+- **Chi tiết phòng trọ (`/rooms/:id`):**
+  - Hiển thị đầy đủ hình ảnh, giá thuê, diện tích (hỗ trợ số nguyên & số thập phân 2 chữ số), địa chỉ, mô tả, danh sách tiện ích, trạng thái phòng và thông tin liên hệ chủ trọ.
 
-#### C. Đăng ký & Quản lý hồ sơ Chủ trọ (`/landlord-profile`)
-- **Đăng ký làm chủ trọ (`POST /api/landlords`):**
-  - Người dùng nhập tên hiển thị, số CCCD (9–12 chữ số, duy nhất), số điện thoại liên hệ, khung giờ liên hệ, Zalo/Messenger, địa chỉ.
-  - Hệ thống sử dụng Database Transaction để tạo bản ghi trong bảng `landlords` và nâng `users.role` từ `user` lên `landlord`, đồng thời cấp JWT token mới.
-- **Xem & cập nhật hồ sơ chủ trọ (`GET /api/landlords/me`, `PUT /api/landlords/me`):**
-  - Chỉ cho phép vai trò `landlord` hoặc `admin`.
-  - Hiển thị trạng thái xác minh (`Đã xác minh` / `Chờ Admin xác minh`).
+### C. Lưu phòng yêu thích (`/saved-rooms`)
+- Người dùng đã đăng nhập có thể bấm nút trái tim trên card phòng hoặc trang chi tiết để **Lưu tin / Bỏ lưu** (`POST /api/saved-rooms/:roomId`, `DELETE /api/saved-rooms/:roomId`).
+- Xem lại toàn bộ phòng đã lưu tại `/saved-rooms` (`GET /api/saved-rooms`).
 
-#### D. Quản trị người dùng (`/admin/users`)
-- Chỉ cho phép vai trò `admin` (chặn cả UI qua `RoleRoute` → `/403` và API qua `requireRole('admin')` → `403`).
-- **Danh sách người dùng (`GET /api/admin/users`):** Hỗ trợ tìm kiếm theo tên/email, lọc theo vai trò (`user`, `landlord`, `admin`), phân trang và hiển thị đủ 4 trạng thái (`loading`, `empty`, `error`, `success`).
-- **Thay đổi vai trò (`PATCH /api/admin/users/:id/role`):** Admin đổi vai trò của người dùng khác (chặn tự đổi vai trò chính mình).
-- **Xác minh chủ trọ (`PATCH /api/admin/landlords/:id/verify`):** Admin duyệt hoặc hủy duyệt hồ sơ chủ trọ.
-- **Xóa người dùng (`DELETE /api/admin/users/:id`):** Xóa tài khoản khỏi hệ thống (chặn tự xóa chính mình).
+### D. Đăng & Quản lý tin phòng trọ (`/dang-tin`, `/my-rooms`, `/rooms/:id/edit`)
+- Dành cho `landlord` và `admin`:
+  - **Đăng tin mới (`POST /api/rooms`):** Validate cả Frontend và Backend (tiêu đề, giá thuê, diện tích, khu vực, địa chỉ, tiện ích, trạng thái).
+  - **Gợi ý mô tả bằng AI (`POST /api/ai/room-description`):** Tùy chọn gọi Gemini AI tạo đoạn mô tả phòng trọ chuyên nghiệp từ các thông số đã nhập (không chặn đăng tin nếu chưa cấu hình API key).
+  - **Quản lý tin của tôi (`/my-rooms`):** Xem danh sách tin đã đăng, đổi nhanh trạng thái (`Còn trống` ↔ `Đã thuê` qua `PATCH /api/rooms/:id/status`), chỉnh sửa thông tin (`PUT /api/rooms/:id`) hoặc xóa tin (`DELETE /api/rooms/:id`).
 
----
+### E. Tìm bạn ở ghép (`/o-ghep`)
+- Xem và lọc tin ở ghép theo loại (`Tất cả`, `Đã có phòng`, `Đang tìm phòng`) và tìm kiếm theo khu vực/từ khóa (`GET /api/roommates`).
+- Người dùng đã đăng nhập có thể đăng tin ở ghép mới (`POST /api/roommates`) và xóa tin của chính mình (`DELETE /api/roommates/:id`), hỗ trợ liên hệ nhanh qua SĐT & Zalo.
 
-### 3.2. Nhóm chức năng đang phát triển (Lộ trình tiếp theo)
+### F. Hồ sơ cá nhân & Đăng ký Chủ trọ (`/profile`, `/landlord-profile`)
+- **Hồ sơ cá nhân (`/profile`):** Cập nhật họ tên, số điện thoại, avatar URL (`PATCH /api/users/me`) và đổi mật khẩu (`PATCH /api/users/me/password`).
+- **Đăng ký làm chủ trọ (`/landlord-profile`):** Nhập tên hiển thị, CCCD (9–12 chữ số, duy nhất), SĐT, giờ liên hệ, Zalo/Messenger, địa chỉ (`POST /api/landlords`). Hệ thống dùng Transaction tạo hồ sơ `landlords` và nâng vai trò lên `landlord`. Cho phép xem/cập nhật hồ sơ tại `GET/PUT /api/landlords/me`.
 
-- **Quản lý Phòng trọ (Core CRUD — Thành viên 2):**
-  - Chủ trọ (`landlord`) đăng tin phòng mới, chỉnh sửa, xóa và cập nhật trạng thái (`available` / `rented`).
-  - Upload hình ảnh phòng trọ (Multer / Cloudinary).
-  - Trang chi tiết phòng trọ hiển thị đầy đủ giá thuê, diện tích, địa chỉ, tiện ích (`amenities`) và thông tin liên hệ chủ trọ.
-- **Tìm kiếm, Lọc, Lưu tin & AI (Thành viên 3):**
-  - Trang danh sách phòng trọ tại `/` tích hợp tìm kiếm theo từ khóa, lọc theo quận/giá/diện tích/tiện ích, sắp xếp và phân trang.
-  - Lưu/bỏ lưu phòng trọ quan tâm (`saved_rooms`).
-  - Tích hợp AI (Gemini API) gợi ý viết mô tả phòng trọ tự động.
+### G. Quản trị người dùng & Duyệt chủ trọ (`/admin/users`)
+- Chỉ cho phép vai trò `admin` (chặn UI qua `RoleRoute` → `/403` và API qua `requireRole('admin')` → `403`).
+- **Danh sách người dùng (`GET /api/admin/users`):** Tìm kiếm theo tên/email, lọc theo vai trò, phân trang và hiển thị đủ 4 trạng thái (`loading`, `empty`, `error`, `success`).
+- **Thay đổi vai trò (`PATCH /api/admin/users/:id/role`)** và **Xóa tài khoản (`DELETE /api/admin/users/:id`)** (có chặn tự thao tác lên chính mình).
+- **Xử lý hồ sơ chủ trọ:**
+  - **Duyệt / Hủy duyệt (`PATCH /api/admin/landlords/:id/verify`):** Xác minh hồ sơ chủ trọ.
+  - **Từ chối đơn đăng ký (`DELETE /api/admin/landlords/:id/reject`):** Xóa hồ sơ `landlords` đang chờ duyệt và trả vai trò tài khoản về `user` mà vẫn giữ nguyên tài khoản người dùng.
