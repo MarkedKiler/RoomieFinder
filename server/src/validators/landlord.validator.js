@@ -75,8 +75,12 @@ const updateLandlordValidator = [
     .withMessage('Địa chỉ tối đa 255 ký tự'),
 ];
 
-const verifyLandlordValidator = [
+const landlordIdParamValidator = [
   param('id').isInt({ min: 1 }).withMessage('ID chủ trọ không hợp lệ'),
+];
+
+const verifyLandlordValidator = [
+  ...landlordIdParamValidator,
   body('is_verified')
     .isBoolean({ strict: true })
     .withMessage('is_verified phải là true hoặc false'),
@@ -85,5 +89,6 @@ const verifyLandlordValidator = [
 module.exports = {
   createLandlordValidator,
   updateLandlordValidator,
+  landlordIdParamValidator,
   verifyLandlordValidator,
 };

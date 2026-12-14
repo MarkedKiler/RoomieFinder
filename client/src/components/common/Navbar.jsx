@@ -94,7 +94,7 @@ export default function Navbar() {
             onClick={closeAllMenus}
             className={({ isActive }) => `nav-tab ${isActive ? 'active' : ''}`}
           >
-            Tìm trọ nâng cao
+            Danh sách trọ
           </NavLink>
 
           <NavLink

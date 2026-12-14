@@ -63,9 +63,18 @@ const verifyLandlordByAdmin = async (landlordId, isVerified) => {
   return updated;
 };
 
+const rejectLandlordByAdmin = async (landlordId) => {
+  const rejected = await landlordRepository.rejectApplicationById(landlordId);
+  if (!rejected) {
+    throw new ApiError(404, 'Không tìm thấy hồ sơ chủ trọ');
+  }
+  return rejected;
+};
+
 module.exports = {
   registerLandlord,
   getMyLandlordProfile,
   updateMyLandlordProfile,
   verifyLandlordByAdmin,
+  rejectLandlordByAdmin,
 };

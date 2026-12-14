@@ -4,7 +4,10 @@ const {
   updateUserRoleValidator,
   userIdParamValidator,
 } = require('../validators/user.validator');
-const { verifyLandlordValidator } = require('../validators/landlord.validator');
+const {
+  landlordIdParamValidator,
+  verifyLandlordValidator,
+} = require('../validators/landlord.validator');
 const validate = require('../middlewares/validate.middleware');
 const { verifyToken } = require('../middlewares/auth.middleware');
 const { requireRole } = require('../middlewares/role.middleware');
@@ -21,6 +24,12 @@ router.patch(
   verifyLandlordValidator,
   validate,
   adminUserController.verifyLandlord
+);
+router.delete(
+  '/landlords/:id/reject',
+  landlordIdParamValidator,
+  validate,
+  adminUserController.rejectLandlord
 );
 
 module.exports = router;

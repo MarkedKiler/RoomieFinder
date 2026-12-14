@@ -123,6 +123,49 @@ const updateVerifyStatus = async (id, isVerified) => {
   return result.rows[0] || null;
 };
 
+const rejectApplicationById = async (id) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    await client.query(
+      `UPDATE rooms
+       SET landlord_id = NULL
+       WHERE landlord_id = $1`,
+      [id]
+    );
+
+    const deletedResult = await client.query(
+      `DELETE FROM landlords
+       WHERE id = $1
+       RETURNING id, user_id, display_name`,
+      [id]
+    );
+
+    const deleted = deletedResult.rows[0] || null;
+    if (!deleted) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    await client.query(
+      `UPDATE users
+       SET role = 'user',
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1 AND role = 'landlord'`,
+      [deleted.user_id]
+    );
+
+    await client.query('COMMIT');
+    return deleted;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   findByUserId,
   findById,
@@ -130,4 +173,5 @@ module.exports = {
   createWithRoleUpgrade,
   updateByUserId,
   updateVerifyStatus,
+  rejectApplicationById,
 };

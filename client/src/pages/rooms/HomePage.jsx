@@ -100,7 +100,7 @@ export default function HomePage({ isAdvancedPage = false }) {
         </div>
       )}
       <section className="hero-header">
-        <h1 className="hero-title">{isAdvancedPage ? 'Tìm trọ nâng cao' : 'Phòng trọ'}</h1>
+        <h1 className="hero-title">{isAdvancedPage ? 'Danh sách trọ' : 'Phòng trọ'}</h1>
         <p className="hero-subtitle">
           Tổng {stats.total_rooms.toLocaleString('vi-VN')} phòng trọ
           ({stats.available_rooms.toLocaleString('vi-VN')} phòng đang còn trống)
