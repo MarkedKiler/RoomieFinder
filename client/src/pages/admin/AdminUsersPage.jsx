@@ -75,6 +75,38 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleRejectLandlord = async (targetUser) => {
+    if (
+      !window.confirm(
+        `Từ chối đơn đăng ký chủ trọ "${targetUser.landlord_display_name}" của ${targetUser.email}?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setFeedback({ type: '', message: '' });
+      const res = await userApi.rejectLandlord(targetUser.landlord_id);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === targetUser.id
+            ? {
+                ...u,
+                role: u.role === 'landlord' ? 'user' : u.role,
+                landlord_id: null,
+                landlord_display_name: null,
+                landlord_cccd: null,
+                landlord_verified: false,
+              }
+            : u
+        )
+      );
+      setFeedback({ type: 'success', message: res.message || 'Đã từ chối đơn đăng ký chủ trọ' });
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Từ chối đơn đăng ký thất bại' });
+    }
+  };
+
   const handleDeleteUser = async (targetUser) => {
     if (!window.confirm(`Bạn có chắc muốn xóa tài khoản "${targetUser.email}"?`)) {
       return;
@@ -183,26 +215,39 @@ export default function AdminUsersPage() {
                         {item.landlord_id ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             <span style={{ fontWeight: 500 }}>{item.landlord_display_name}</span>
-                            <button
-                              type="button"
-                              className={`btn btn-sm ${
-                                item.landlord_verified ? 'btn-outline' : 'btn-primary'
-                              }`}
-                              style={{ width: 'fit-content' }}
-                              onClick={() =>
-                                handleVerifyLandlord(item.landlord_id, !item.landlord_verified)
-                              }
-                            >
-                              {item.landlord_verified ? (
-                                <>
-                                  <CheckCircle2 size={14} color="#16a34a" /> Đã duyệt (Hủy?)
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle size={14} /> Duyệt chủ trọ
-                                </>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${
+                                  item.landlord_verified ? 'btn-outline' : 'btn-primary'
+                                }`}
+                                style={{ width: 'fit-content' }}
+                                onClick={() =>
+                                  handleVerifyLandlord(item.landlord_id, !item.landlord_verified)
+                                }
+                              >
+                                {item.landlord_verified ? (
+                                  <>
+                                    <CheckCircle2 size={14} color="#16a34a" /> Đã duyệt (Hủy?)
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 size={14} /> Duyệt chủ trọ
+                                  </>
+                                )}
+                              </button>
+                              {!item.landlord_verified && (
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  style={{ width: 'fit-content' }}
+                                  onClick={() => handleRejectLandlord(item)}
+                                  title="Từ chối đơn đăng ký và giữ lại tài khoản người dùng"
+                                >
+                                  <XCircle size={14} /> Từ chối
+                                </button>
                               )}
-                            </button>
+                            </div>
                           </div>
                         ) : (
                           <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Chưa đăng ký</span>

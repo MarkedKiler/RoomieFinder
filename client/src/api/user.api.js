@@ -13,6 +13,7 @@ const userApi = {
   deleteUser: (id) => axiosClient.delete(`/admin/users/${id}`),
   verifyLandlord: (id, is_verified) =>
     axiosClient.patch(`/admin/landlords/${id}/verify`, { is_verified }),
+  rejectLandlord: (id) => axiosClient.delete(`/admin/landlords/${id}/reject`),
 };
 
 export default userApi;

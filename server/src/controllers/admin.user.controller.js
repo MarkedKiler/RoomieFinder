@@ -45,9 +45,19 @@ const verifyLandlord = asyncHandler(async (req, res) => {
   });
 });
 
+const rejectLandlord = asyncHandler(async (req, res) => {
+  const rejected = await landlordService.rejectLandlordByAdmin(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: 'Đã từ chối đơn đăng ký chủ trọ',
+    data: rejected,
+  });
+});
+
 module.exports = {
   getUsers,
   updateUserRole,
   deleteUser,
   verifyLandlord,
+  rejectLandlord,
 };
