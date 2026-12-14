@@ -53,7 +53,36 @@ const loginValidator = [
     .withMessage('Mật khẩu không được để trống'),
 ];
 
+const verifyEmailValidator = [
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email không được để trống')
+    .isEmail()
+    .withMessage('Email không đúng định dạng')
+    .toLowerCase(),
+
+  body('code')
+    .trim()
+    .notEmpty()
+    .withMessage('Vui lòng nhập mã OTP')
+    .matches(/^\d{6}$/)
+    .withMessage('Mã OTP phải gồm đúng 6 chữ số'),
+];
+
+const resendVerificationValidator = [
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email không được để trống')
+    .isEmail()
+    .withMessage('Email không đúng định dạng')
+    .toLowerCase(),
+];
+
 module.exports = {
   registerValidator,
   loginValidator,
+  verifyEmailValidator,
+  resendVerificationValidator,
 };
