@@ -150,7 +150,9 @@ export default function RegisterPage() {
         setPendingEmail(targetEmail);
         setResendCooldown(60);
         setSuccessMessage(
-          `Mã OTP 6 số đã được gửi tới ${targetEmail}. Vui lòng kiểm tra hộp thư (hoặc thư mục Spam).`
+          result.devOtp
+            ? `Chế độ test (chưa cấu hình SMTP): Mã OTP của bạn là ${result.devOtp}`
+            : `Mã OTP 6 số đã được gửi tới ${targetEmail}. Vui lòng kiểm tra hộp thư (hoặc thư mục Spam).`
         );
         return;
       }
@@ -200,9 +202,13 @@ export default function RegisterPage() {
     try {
       setResending(true);
       setServerError('');
-      await resendVerification({ email: pendingEmail });
+      const result = await resendVerification({ email: pendingEmail });
       setResendCooldown(60);
-      setSuccessMessage(`Đã gửi lại mã OTP mới tới ${pendingEmail}`);
+      setSuccessMessage(
+        result?.devOtp
+          ? `Chế độ test (chưa cấu hình SMTP): Mã OTP mới là ${result.devOtp}`
+          : `Đã gửi lại mã OTP mới tới ${pendingEmail}`
+      );
     } catch (err) {
       setServerError(err.message || 'Không thể gửi lại mã OTP');
     } finally {

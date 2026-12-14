@@ -1,17 +1,16 @@
 const nodemailer = require('nodemailer');
 const env = require('../config/env');
-const ApiError = require('./ApiError');
 
 let cachedTransporter = null;
 
-const getTransporter = () => {
-  if (!env.smtpUser || !env.smtpPass) {
-    throw new ApiError(
-      500,
-      'Hệ thống chưa cấu hình SMTP_USER / SMTP_PASS trong server/.env để gửi Gmail OTP'
-    );
-  }
+const isSmtpConfigured = () => {
+  if (!env.smtpUser || !env.smtpPass) return false;
+  if (env.smtpUser === 'your_gmail@gmail.com') return false;
+  if (env.smtpPass === 'your_16_char_app_password') return false;
+  return true;
+};
 
+const getTransporter = () => {
   if (!cachedTransporter) {
     cachedTransporter = nodemailer.createTransport({
       host: env.smtpHost,
@@ -28,6 +27,16 @@ const getTransporter = () => {
 };
 
 const sendVerificationOtpEmail = async ({ to, fullName, otpCode, expiresMinutes = 10 }) => {
+  if (!isSmtpConfigured()) {
+    console.info(
+      `[MAILER DEMO] Chưa cấu hình SMTP trong server/.env — OTP cho ${to}: ${otpCode} (hiệu lực ${expiresMinutes} phút)`
+    );
+    return {
+      sentViaEmail: false,
+      devOtp: env.nodeEnv !== 'production' ? otpCode : undefined,
+    };
+  }
+
   const transporter = getTransporter();
   const fromAddress = env.mailFrom || env.smtpUser;
 
@@ -52,8 +61,11 @@ const sendVerificationOtpEmail = async ({ to, fullName, otpCode, expiresMinutes 
     text: `Xin chào ${fullName || 'bạn'}, mã OTP xác thực tài khoản của bạn là: ${otpCode} (hiệu lực ${expiresMinutes} phút).`,
     html,
   });
+
+  return { sentViaEmail: true };
 };
 
 module.exports = {
+  isSmtpConfigured,
   sendVerificationOtpEmail,
 };

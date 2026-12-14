@@ -35,8 +35,9 @@ const register = async ({ full_name, email, password, phone }) => {
     verification_expires_at: otpExpiresAt,
   });
 
+  let mailResult;
   try {
-    await sendVerificationOtpEmail({
+    mailResult = await sendVerificationOtpEmail({
       to: normalizedEmail,
       fullName: user.full_name,
       otpCode,
@@ -51,6 +52,8 @@ const register = async ({ full_name, email, password, phone }) => {
     user,
     requiresVerification: true,
     expiresInMinutes: env.otpExpiresMinutes,
+    sentViaEmail: mailResult.sentViaEmail,
+    ...(mailResult.devOtp ? { devOtp: mailResult.devOtp } : {}),
   };
 };
 
@@ -102,7 +105,7 @@ const resendVerification = async ({ email }) => {
     verification_expires_at: otpExpiresAt,
   });
 
-  await sendVerificationOtpEmail({
+  const mailResult = await sendVerificationOtpEmail({
     to: normalizedEmail,
     fullName: user.full_name,
     otpCode,
@@ -112,6 +115,8 @@ const resendVerification = async ({ email }) => {
   return {
     email: normalizedEmail,
     expiresInMinutes: env.otpExpiresMinutes,
+    sentViaEmail: mailResult.sentViaEmail,
+    ...(mailResult.devOtp ? { devOtp: mailResult.devOtp } : {}),
   };
 };
 
