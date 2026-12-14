@@ -220,11 +220,6 @@ export default function RoommatePage() {
             khu vực, ngân sách và nhu cầu sinh hoạt.
           </p>
         </div>
-
-        <button type="button" className="btn btn-rm-post" onClick={handleOpenCreateModal}>
-          <Plus size={17} />
-          Đăng tin tìm ở ghép
-        </button>
       </section>
 
       <div className="roommate-search-controls card">
