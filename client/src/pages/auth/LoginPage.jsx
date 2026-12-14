@@ -48,6 +48,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -112,6 +113,14 @@ export default function LoginPage() {
         setFieldErrors(mapped);
       }
       setServerError(err.message || 'Đăng nhập thất bại');
+      if (err.status === 403 && Array.isArray(err.errors)) {
+        const verifyInfo = err.errors.find((item) => item.field === 'verification');
+        if (verifyInfo?.message) {
+          setUnverifiedEmail(verifyInfo.message);
+        }
+      } else {
+        setUnverifiedEmail('');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -157,7 +166,21 @@ export default function LoginPage() {
         {serverError && (
           <div className="alert alert-error" role="alert">
             <AlertCircle size={17} style={{ flexShrink: 0 }} />
-            <span>{serverError}</span>
+            <div>
+              <span>{serverError}</span>
+              {unverifiedEmail && (
+                <div style={{ marginTop: 6 }}>
+                  <Link
+                    to="/register"
+                    state={{ pendingVerifyEmail: unverifiedEmail }}
+                    className="auth-link"
+                    style={{ fontWeight: 600 }}
+                  >
+                    Nhập mã OTP xác thực cho {unverifiedEmail} →
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

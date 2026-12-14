@@ -86,15 +86,30 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const res = await authApi.register(payload);
-    const { user: newUser, token: newToken } = res.data;
+    if (res.data?.token && res.data?.user) {
+      localStorage.setItem('token', res.data.token);
+      setToken(res.data.token);
+      setUser(res.data.user);
+    }
+    return res.data;
+  };
+
+  const verifyEmail = async (payload) => {
+    const res = await authApi.verifyEmail(payload);
+    const { user: verifiedUser, token: newToken } = res.data;
     localStorage.setItem('token', newToken);
     setToken(newToken);
-    setUser(newUser);
+    setUser(verifiedUser);
     setAuthNotice({
       type: 'success',
-      message: res.message || 'Đăng ký tài khoản thành công!',
+      message: res.message || 'Xác thực email thành công!',
     });
-    return newUser;
+    return verifiedUser;
+  };
+
+  const resendVerification = async (payload) => {
+    const res = await authApi.resendVerification(payload);
+    return res.data;
   };
 
   const logout = () => {
@@ -124,6 +139,8 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(user && token),
         login,
         register,
+        verifyEmail,
+        resendVerification,
         logout,
         setUser,
         refreshUser: fetchMe,

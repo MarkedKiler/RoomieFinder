@@ -1,11 +1,12 @@
 const db = require('../config/db');
 
 const PUBLIC_USER_FIELDS =
-  'id, full_name, email, phone, role, avatar_url, created_at, updated_at';
+  'id, full_name, email, phone, role, avatar_url, is_verified, created_at, updated_at';
 
 const findByEmail = async (email) => {
   const result = await db.query(
-    `SELECT id, full_name, email, password_hash, phone, role, avatar_url, created_at, updated_at
+    `SELECT id, full_name, email, password_hash, phone, role, avatar_url,
+            is_verified, verification_code, verification_expires_at, created_at, updated_at
      FROM users
      WHERE LOWER(email) = LOWER($1)`,
     [email]
@@ -29,7 +30,8 @@ const findByEmailOrPhone = async (identifier) => {
       : normalized;
 
   const result = await db.query(
-    `SELECT id, full_name, email, password_hash, phone, role, avatar_url, created_at, updated_at
+    `SELECT id, full_name, email, password_hash, phone, role, avatar_url,
+            is_verified, verification_code, verification_expires_at, created_at, updated_at
      FROM users
      WHERE phone = $1 OR phone = $2
      ORDER BY id ASC
@@ -59,14 +61,62 @@ const findByIdWithPassword = async (id) => {
   return result.rows[0] || null;
 };
 
-const create = async ({ full_name, email, password_hash, phone = null, role = 'user' }) => {
+const create = async ({
+  full_name,
+  email,
+  password_hash,
+  phone = null,
+  role = 'user',
+  is_verified = false,
+  verification_code = null,
+  verification_expires_at = null,
+}) => {
   const result = await db.query(
-    `INSERT INTO users (full_name, email, password_hash, phone, role)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO users (
+       full_name, email, password_hash, phone, role,
+       is_verified, verification_code, verification_expires_at
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING ${PUBLIC_USER_FIELDS}`,
-    [full_name, email, password_hash, phone || null, role]
+    [
+      full_name,
+      email,
+      password_hash,
+      phone || null,
+      role,
+      is_verified,
+      verification_code,
+      verification_expires_at,
+    ]
   );
   return result.rows[0];
+};
+
+const updateVerificationOtp = async (id, { verification_code, verification_expires_at }) => {
+  const result = await db.query(
+    `UPDATE users
+     SET verification_code = $1,
+         verification_expires_at = $2,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $3
+     RETURNING ${PUBLIC_USER_FIELDS}`,
+    [verification_code, verification_expires_at, id]
+  );
+  return result.rows[0] || null;
+};
+
+const markEmailVerified = async (id) => {
+  const result = await db.query(
+    `UPDATE users
+     SET is_verified = TRUE,
+         verification_code = NULL,
+         verification_expires_at = NULL,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1
+     RETURNING ${PUBLIC_USER_FIELDS}`,
+    [id]
+  );
+  return result.rows[0] || null;
 };
 
 const updateProfile = async (id, { full_name, phone, avatar_url }) => {
@@ -172,6 +222,8 @@ module.exports = {
   findById,
   findByIdWithPassword,
   create,
+  updateVerificationOtp,
+  markEmailVerified,
   updateProfile,
   updatePassword,
   findAllAdmin,

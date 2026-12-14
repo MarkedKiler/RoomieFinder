@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -61,8 +61,10 @@ const validateField = (name, value, form) => {
 };
 
 export default function RegisterPage() {
-  const { register, clearAuthNotice } = useAuth();
+  const { register, verifyEmail, resendVerification, clearAuthNotice } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialPendingEmail = location.state?.pendingVerifyEmail || '';
 
   const [form, setForm] = useState({
     full_name: '',
@@ -73,12 +75,23 @@ export default function RegisterPage() {
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
+  const [otpCode, setOtpCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const clearServerError = useCallback(() => setServerError(''), []);
-  useAutoDismiss(serverError, clearServerError, 3000);
+  useAutoDismiss(serverError, clearServerError, 4000);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   const validateForm = () => {
     const errors = {
@@ -125,12 +138,22 @@ export default function RegisterPage() {
       setServerError('');
       clearAuthNotice();
 
-      await register({
+      const result = await register({
         full_name: form.full_name.trim(),
         email: form.email.trim().toLowerCase(),
         phone: form.phone.trim() || undefined,
         password: form.password,
       });
+
+      if (result?.requiresVerification) {
+        const targetEmail = result.user?.email || form.email.trim().toLowerCase();
+        setPendingEmail(targetEmail);
+        setResendCooldown(60);
+        setSuccessMessage(
+          `Mã OTP 6 số đã được gửi tới ${targetEmail}. Vui lòng kiểm tra hộp thư (hoặc thư mục Spam).`
+        );
+        return;
+      }
 
       navigate('/', { replace: true });
     } catch (err) {
@@ -152,7 +175,131 @@ export default function RegisterPage() {
     }
   };
 
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    const cleanedOtp = otpCode.trim();
+    if (!/^\d{6}$/.test(cleanedOtp)) {
+      setServerError('Vui lòng nhập đủ 6 chữ số OTP');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setServerError('');
+      await verifyEmail({ email: pendingEmail, code: cleanedOtp });
+      navigate('/', { replace: true });
+    } catch (err) {
+      setServerError(err.message || 'Xác thực OTP thất bại');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || resending) return;
+    try {
+      setResending(true);
+      setServerError('');
+      await resendVerification({ email: pendingEmail });
+      setResendCooldown(60);
+      setSuccessMessage(`Đã gửi lại mã OTP mới tới ${pendingEmail}`);
+    } catch (err) {
+      setServerError(err.message || 'Không thể gửi lại mã OTP');
+    } finally {
+      setResending(false);
+    }
+  };
+
   const isPasswordLongEnough = form.password.length >= 6;
+
+  if (pendingEmail) {
+    return (
+      <div className="auth-wrapper">
+        <div className="card auth-card">
+          <div className="auth-brand">
+            <div className="auth-brand-icon">
+              <Mail size={22} />
+            </div>
+            <h1>Xác thực Gmail</h1>
+            <p>
+              Nhập mã OTP 6 số đã gửi tới <strong>{pendingEmail}</strong>
+            </p>
+          </div>
+
+          {successMessage && (
+            <div className="alert alert-success" role="status">
+              <CheckCircle2 size={17} style={{ flexShrink: 0 }} />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {serverError && (
+            <div className="alert alert-error" role="alert">
+              <AlertCircle size={17} style={{ flexShrink: 0 }} />
+              <span>{serverError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleVerifyOtp} noValidate>
+            <div className="form-group">
+              <label className="form-label" htmlFor="otp_code">
+                Mã OTP 6 số <span className="required-mark">*</span>
+              </label>
+              <input
+                id="otp_code"
+                name="otp_code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                className="form-input"
+                style={{ textAlign: 'center', fontSize: 22, letterSpacing: 6, fontWeight: 700 }}
+                placeholder="000000"
+                value={otpCode}
+                onChange={(e) => {
+                  setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  setServerError('');
+                }}
+                disabled={submitting}
+                autoFocus
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+              <CheckCircle2 size={16} />
+              {submitting ? 'Đang xác thực...' : 'Xác nhận OTP'}
+            </button>
+          </form>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: 16,
+              gap: 8,
+              flexWrap: 'wrap',
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handleResendOtp}
+              disabled={resendCooldown > 0 || resending}
+            >
+              {resending
+                ? 'Đang gửi...'
+                : resendCooldown > 0
+                  ? `Gửi lại mã (${resendCooldown}s)`
+                  : 'Gửi lại mã OTP'}
+            </button>
+            <Link to="/login" className="auth-link" style={{ fontSize: 14 }}>
+              Quay lại đăng nhập
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-wrapper">
