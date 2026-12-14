@@ -89,7 +89,7 @@ RoomieFinder/
 ### Bước 6: Xây dựng Frontend (`client/`)
 - Cấu hình Vite React, `axiosClient.js` tự đính kèm JWT header và phát sự kiện `auth:unauthorized` khi gặp `401`.
 - Quản lý phiên đăng nhập toàn cục bằng `AuthContext.jsx` và `useAuth.js`.
-- Tách rõ **Trang chủ (`/`)** (Hero tìm kiếm nhanh, chip lối tắt giá/khu vực, 6 phòng mới nhất, thẻ ưu điểm) với **Danh sách trọ (`/tim-tro`)** (bộ lọc nâng cao đầy đủ + phân trang).
+- Tách rõ **Trang chủ (`/`)** (Hero tìm kiếm nhanh, chip lối tắt giá/khu vực, 6 phòng mới nhất, 6 tin tìm bạn ở ghép mới nhất bấm mở popup chi tiết, thẻ ưu điểm) với **Danh sách trọ (`/tim-tro`)** (bộ lọc nâng cao đầy đủ + phân trang).
 - Hoàn thiện các luồng giao diện: Đăng ký + nhập OTP 6 số, Đăng nhập, Hồ sơ cá nhân, Đăng ký chủ trọ, Đăng/Sửa/Quản lý phòng, Lưu phòng, Tìm bạn ở ghép, Trang quản trị (`/admin/users`) và trang lỗi (`403`, `404`).
 
 ### Bước 7: Kiểm thử & Đóng gói

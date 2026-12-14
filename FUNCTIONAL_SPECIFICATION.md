@@ -43,7 +43,7 @@ Hệ thống hỗ trợ 3 vai trò chính (lưu tại `users.role`):
 - **Trang chủ (`/`):**
   - Hero Banner với thanh **tìm kiếm nhanh 1 dòng** (nhập từ khóa → điều hướng sang `/tim-tro?keyword=...`).
   - Các **chip lối tắt** theo mức giá phổ biến và khu vực nổi bật (bấm để lọc ngay tại `/tim-tro`).
-  - Hiển thị **6 phòng trọ mới đăng nhất** cùng nút **Xem tất cả** và khối giới thiệu ưu điểm nền tảng.
+  - Hiển thị **6 phòng trọ mới đăng nhất** và **6 tin tìm bạn ở ghép mới nhất** (bấm vào tin ở ghép để mở thẳng popup chi tiết tại `/o-ghep`), kèm nút **Xem tất cả** và khối giới thiệu ưu điểm nền tảng.
 - **Danh sách trọ (`/tim-tro`):**
   - Tìm kiếm theo từ khóa (tiêu đề, địa chỉ, khu vực).
   - Lọc đa tiêu chí: **Khu vực**, **Khoảng giá**, **Diện tích**, **Trạng thái** (`Còn trống` / `Đã thuê`), **Tiện ích** (`amenities`).
