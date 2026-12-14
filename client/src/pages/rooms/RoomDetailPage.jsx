@@ -1,3 +1,4 @@
+import { formatArea } from '../../utils/decimalValues';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -122,7 +123,7 @@ export default function RoomDetailPage() {
               <div className="detail-stat-label">Diện tích</div>
               <div className="detail-stat-value">
                 <Maximize2 size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                {Number(room.area).toFixed(1)} m²
+                {formatArea(room.area)} m²
               </div>
             </div>
             <div className="detail-stat">

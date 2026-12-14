@@ -1,3 +1,4 @@
+import { isValidDecimal } from '../../utils/decimalValues';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -126,8 +127,8 @@ export default function RoommatePage() {
     if (!form.location.trim() || form.location.trim().length < 3) {
       errors.location = 'Vui lòng nhập khu vực / địa chỉ';
     }
-    if (!form.price || Number(form.price) <= 0) {
-      errors.price = 'Vui lòng nhập mức giá hợp lệ';
+    if (!isValidDecimal(form.price, 100000, 999999999999.99)) {
+      errors.price = 'Giá tối thiểu 100.000 VNĐ, tối đa 2 chữ số thập phân';
     }
     if (!form.description.trim() || form.description.trim().length < 10) {
       errors.description = 'Mô tả tối thiểu 10 ký tự';
@@ -500,7 +501,7 @@ export default function RoommatePage() {
                     id="rm-price"
                     type="number"
                     min="100000"
-                    step="50000"
+                    step="any"
                     className={`form-input ${formErrors.price ? 'is-invalid' : ''}`}
                     placeholder="VD: 1500000"
                     value={form.price}

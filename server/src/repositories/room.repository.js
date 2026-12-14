@@ -74,7 +74,7 @@ const findAll = async ({
   const offsetParam = add((page - 1) * limit);
   const roomsResult = await db.query(
     `SELECT r.id, r.owner_id, r.landlord_id, r.title, r.description,
-       r.price::bigint AS price, r.area::float AS area, r.address, r.district,
+       r.price::float8 AS price, r.area::float AS area, r.address, r.district,
        r.status, r.created_at, r.updated_at,
        l.display_name AS landlord_name, l.contact_phone AS landlord_phone,
        COALESCE(l.is_verified, FALSE) AS landlord_verified,
@@ -98,7 +98,7 @@ const findById = async (id) => {
        r.landlord_id,
        r.title,
        r.description,
-       r.price::bigint AS price,
+       r.price::float8 AS price,
        r.area::float AS area,
        r.address,
        r.district,
@@ -211,7 +211,7 @@ const remove = async (id) => {
   return Boolean(result.rowCount);
 };
 const findMine = async (ownerId) => {
-  const result = await db.query(`SELECT r.id,r.owner_id,r.title,r.description,r.price::bigint AS price,
+  const result = await db.query(`SELECT r.id,r.owner_id,r.title,r.description,r.price::float8 AS price,
     r.area::float AS area,r.address,r.district,r.status,r.created_at,
     COALESCE((SELECT json_agg(json_build_object('id',a.id,'name',a.name) ORDER BY a.id)
       FROM room_amenities ra JOIN amenities a ON a.id=ra.amenity_id WHERE ra.room_id=r.id),'[]'::json) AS amenities

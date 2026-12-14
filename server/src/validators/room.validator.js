@@ -1,4 +1,5 @@
 const { body, param } = require('express-validator');
+const { hasAtMostTwoDecimals } = require('./decimal.validator');
 
 const roomIdParamValidator = [
   param('id').isInt({ min: 1 }).withMessage('ID phòng trọ không hợp lệ'),
@@ -15,14 +16,14 @@ const createRoomValidator = [
   body('price')
     .notEmpty()
     .withMessage('Giá thuê không được để trống')
-    .isFloat({ gt: 0 })
-    .withMessage('Giá thuê phải lớn hơn 0'),
+    .custom(value => hasAtMostTwoDecimals(value))
+    .withMessage('Giá thuê phải lớn hơn 0 và có tối đa 2 chữ số thập phân'),
 
   body('area')
     .notEmpty()
     .withMessage('Diện tích không được để trống')
-    .isFloat({ gt: 0, max: 1000 })
-    .withMessage('Diện tích phải lớn hơn 0 m²'),
+    .custom(value => hasAtMostTwoDecimals(value, { max: 1000 }))
+    .withMessage('Diện tích phải lớn hơn 0, không quá 1000 m² và có tối đa 2 chữ số thập phân'),
 
   body('address')
     .trim()

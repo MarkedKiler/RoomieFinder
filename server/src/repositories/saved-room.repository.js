@@ -1,7 +1,7 @@
 const db = require('../config/db');
 const findForUser = async (userId) => {
   const result = await db.query(`
-    SELECT r.id, r.owner_id, r.title, r.description, r.price::bigint AS price,
+    SELECT r.id, r.owner_id, r.title, r.description, r.price::float8 AS price,
            r.area::float AS area, r.address, r.district, r.status, r.created_at,
            sr.saved_at,
            COALESCE((SELECT json_agg(json_build_object('id', a.id, 'name', a.name) ORDER BY a.id)

@@ -20,6 +20,10 @@ export const getRoomPhoto = (roomId) => {
 
 export const formatPrice = (price) => {
   const num = Number(price) || 0;
+  // Show exact cents when present instead of rounding a decimal VNĐ price.
+  if (!Number.isInteger(num)) {
+    return `${num.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} đ/tháng`;
+  }
   if (num >= 1000000) {
     const millions = num / 1000000;
     const formatted = Number.isInteger(millions)
