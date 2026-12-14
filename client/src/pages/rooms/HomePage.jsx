@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Search, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 import roomApi from '../../api/room.api';
+import roommateApi from '../../api/roommate.api';
 import savedRoomApi from '../../api/savedRoom.api';
 import { useAuth } from '../../hooks/useAuth';
+import { formatPrice, getRoomPhoto } from '../../utils/roomHelpers';
 import RoomCard from '../../components/rooms/RoomCard';
 import RoomSearchFilters from '../../components/rooms/RoomSearchFilters';
 import Loading from '../../components/common/Loading';
@@ -48,6 +50,10 @@ export default function HomePage({ isAdvancedPage = false }) {
   const [quickKeyword, setQuickKeyword] = useState('');
   const [savedIds, setSavedIds] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [roommates, setRoommates] = useState([]);
+  const [roommateTotal, setRoommateTotal] = useState(0);
+  const [roommateLoading, setRoommateLoading] = useState(!isAdvancedPage);
+  const [roommateError, setRoommateError] = useState('');
   const [stats, setStats] = useState({ total_rooms: 0, available_rooms: 0 });
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [page, setPage] = useState(1);
@@ -92,6 +98,25 @@ export default function HomePage({ isAdvancedPage = false }) {
     fetchRooms();
     return () => { requestId.current += 1; };
   }, [fetchRooms]);
+
+  const fetchLatestRoommates = useCallback(async () => {
+    if (isAdvancedPage) return;
+    try {
+      setRoommateLoading(true);
+      setRoommateError('');
+      const res = await roommateApi.getPosts({ page: 1, limit: 6 });
+      setRoommates(res.data?.posts || []);
+      setRoommateTotal(res.data?.pagination?.total || 0);
+    } catch (err) {
+      setRoommateError(err.message || 'Không thể tải danh sách tìm bạn ở ghép');
+    } finally {
+      setRoommateLoading(false);
+    }
+  }, [isAdvancedPage]);
+
+  useEffect(() => {
+    fetchLatestRoommates();
+  }, [fetchLatestRoommates]);
 
   useEffect(() => {
     let active = true;
@@ -253,6 +278,90 @@ export default function HomePage({ isAdvancedPage = false }) {
               <div className="home-see-all">
                 <Link to="/tim-tro" className="btn btn-primary">
                   Xem tất cả {stats.total_rooms.toLocaleString('vi-VN')} phòng trọ
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="home-section">
+          <div className="home-section-head">
+            <div>
+              <h2 className="home-section-title">Tin tìm bạn ở ghép mới nhất</h2>
+              <p className="home-section-sub">
+                Gợi ý 6 tin ở ghép gần nhất — vào Tìm bạn ở ghép để lọc và liên hệ trực tiếp
+              </p>
+            </div>
+            <Link to="/o-ghep" className="btn btn-outline btn-sm">
+              Xem tất cả <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {roommateLoading ? (
+            <Loading message="Đang tải tin tìm bạn ở ghép..." />
+          ) : roommateError ? (
+            <ErrorState message={roommateError} onRetry={fetchLatestRoommates} />
+          ) : roommates.length === 0 ? (
+            <EmptyState
+              title="Chưa có tin tìm bạn ở ghép nào"
+              description="Hãy là người đầu tiên đăng tin ở ghép trên Tiện Trọ."
+            />
+          ) : (
+            <>
+              <div className="rooms-grid">
+                {roommates.map((post) => {
+                  const isHasRoom = post.post_type === 'has_room';
+                  const photoSrc = post.image_url || getRoomPhoto(post.id + 3);
+                  return (
+                    <article key={post.id} className="room-card room-card-with-action">
+                      <Link
+                        to={`/o-ghep?postId=${post.id}`}
+                        state={{ selectedPost: post }}
+                        className="room-card-clickable"
+                      >
+                        <div className="room-card-media">
+                          <img
+                            src={photoSrc}
+                            alt={post.title}
+                            className="room-card-img"
+                            loading="lazy"
+                          />
+                          <div className="room-badges-top">
+                            <span
+                              className={
+                                isHasRoom ? 'room-badge-available' : 'room-badge-rented'
+                              }
+                            >
+                              {isHasRoom ? 'Đã có phòng' : 'Đang tìm phòng'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="room-card-body">
+                          <h3 className="room-card-title" title={post.title}>
+                            {post.title}
+                          </h3>
+                          <p className="room-card-address" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <MapPin size={13} style={{ flexShrink: 0 }} />
+                            <span>{post.location}</span>
+                          </p>
+                          <div className="room-card-price-row">
+                            <span className="room-card-price">
+                              {formatPrice(post.price)}
+                            </span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                              {post.author_name}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="home-see-all">
+                <Link to="/o-ghep" className="btn btn-primary">
+                  Xem tất cả {roommateTotal > 0 ? `${roommateTotal.toLocaleString('vi-VN')} ` : ''}tin ở ghép
                   <ArrowRight size={16} />
                 </Link>
               </div>
