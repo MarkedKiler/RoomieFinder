@@ -92,7 +92,9 @@ export default function RoomDetailPage() {
             <span
               className={room.status === 'available' ? 'room-badge-available' : 'room-badge-rented'}
             >
-              {room.status === 'available' ? 'Còn trống' : 'Đã thuê'}
+              {room.status === 'available'
+                ? `Còn trống (${room.available_slots ?? 1} chỗ)`
+                : 'Đã thuê (0 chỗ)'}
             </span>
             {room.landlord_verified && (
               <span className="room-badge-vip">
@@ -124,6 +126,12 @@ export default function RoomDetailPage() {
               <div className="detail-stat-value">
                 <Maximize2 size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
                 {formatArea(room.area)} m²
+              </div>
+            </div>
+            <div className="detail-stat">
+              <div className="detail-stat-label">Chỗ trống</div>
+              <div className="detail-stat-value">
+                {room.status === 'available' ? `${room.available_slots ?? 1} chỗ` : '0 chỗ (Đã thuê)'}
               </div>
             </div>
             <div className="detail-stat">

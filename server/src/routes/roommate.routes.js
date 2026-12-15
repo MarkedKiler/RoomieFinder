@@ -10,6 +10,7 @@ const { verifyToken } = require('../middlewares/auth.middleware');
 const router = express.Router();
 
 router.get('/', roommateController.listPosts);
+router.get('/mine', verifyToken, roommateController.getMyPosts);
 router.post('/', verifyToken, createRoommateValidator, validate, roommateController.createPost);
 router.delete('/:id', verifyToken, roommateIdValidator, validate, roommateController.deletePost);
 

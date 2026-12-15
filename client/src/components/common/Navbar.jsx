@@ -115,6 +115,7 @@ export default function Navbar() {
 
           {isAuthenticated && <NavLink to="/saved-rooms" onClick={closeAllMenus} className={({isActive})=>`nav-tab ${isActive?'active':''}`}>Tin đã lưu</NavLink>}
           {isAuthenticated && (user?.role === 'landlord' || user?.role === 'admin') && <NavLink to="/my-rooms" onClick={closeAllMenus} className={({isActive})=>`nav-tab ${isActive?'active':''}`}>Tin của tôi</NavLink>}
+          {isAuthenticated && user?.role === 'user' && <NavLink to="/my-roommates" onClick={closeAllMenus} className={({isActive})=>`nav-tab ${isActive?'active':''}`}>Tin của tôi</NavLink>}
           {isAuthenticated && user?.role === 'admin' && (
             <NavLink
               to="/admin/users"
@@ -183,6 +184,16 @@ export default function Navbar() {
                     >
                       <User size={16} />
                       <span>Thông tin cá nhân</span>
+                    </Link>
+
+                    <Link
+                      to="/my-roommates"
+                      role="menuitem"
+                      className="user-dropdown-item"
+                      onClick={closeAllMenus}
+                    >
+                      <Home size={16} />
+                      <span>Tin ở ghép của tôi</span>
                     </Link>
 
                     <Link

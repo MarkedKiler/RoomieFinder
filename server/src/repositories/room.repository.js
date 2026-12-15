@@ -75,7 +75,7 @@ const findAll = async ({
   const roomsResult = await db.query(
     `SELECT r.id, r.owner_id, r.landlord_id, r.title, r.description,
        r.price::float8 AS price, r.area::float AS area, r.address, r.district,
-       r.status, r.created_at, r.updated_at,
+       r.status, r.available_slots, r.created_at, r.updated_at,
        l.display_name AS landlord_name, l.contact_phone AS landlord_phone,
        COALESCE(l.is_verified, FALSE) AS landlord_verified,
        COALESCE((SELECT json_agg(json_build_object('id', a.id, 'name', a.name, 'icon', a.icon) ORDER BY a.id)
@@ -103,6 +103,7 @@ const findById = async (id) => {
        r.address,
        r.district,
        r.status,
+       r.available_slots,
        r.created_at,
        r.updated_at,
        u.full_name AS owner_name,
@@ -143,6 +144,7 @@ const create = async ({
   address,
   district = null,
   status = 'available',
+  available_slots = 1,
   amenity_ids = [],
 }) => {
   const client = await db.pool.connect();
@@ -150,10 +152,10 @@ const create = async ({
     await client.query('BEGIN');
 
     const roomResult = await client.query(
-      `INSERT INTO rooms (owner_id, landlord_id, title, description, price, area, address, district, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO rooms (owner_id, landlord_id, title, description, price, area, address, district, status, available_slots)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
-      [owner_id, landlord_id, title, description, price, area, address, district, status]
+      [owner_id, landlord_id, title, description, price, area, address, district, status, available_slots]
     );
 
     const roomId = roomResult.rows[0].id;
@@ -188,8 +190,8 @@ const update = async (id, payload) => {
     await client.query('BEGIN');
     const result = await client.query(`UPDATE rooms SET
       title=$2, description=$3, price=$4, area=$5, address=$6, district=$7,
-      status=$8, updated_at=CURRENT_TIMESTAMP WHERE id=$1 RETURNING id`,
-      [id, payload.title, payload.description, payload.price, payload.area, payload.address, payload.district, payload.status]);
+      status=$8, available_slots=$9, updated_at=CURRENT_TIMESTAMP WHERE id=$1 RETURNING id`,
+      [id, payload.title, payload.description, payload.price, payload.area, payload.address, payload.district, payload.status, payload.available_slots ?? 1]);
     if (!result.rowCount) { await client.query('ROLLBACK'); return null; }
     await client.query('DELETE FROM room_amenities WHERE room_id=$1',[id]);
     for (const amenityId of [...new Set(payload.amenity_ids || [])]) {
@@ -202,8 +204,18 @@ const update = async (id, payload) => {
   finally { client.release(); }
 };
 const updateStatus = async (id, status) => {
-  const result = await db.query(`UPDATE rooms SET status=$2,updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1 RETURNING id`,[id,status]);
+  const result = await db.query(
+    `UPDATE rooms
+     SET status = $2,
+         available_slots = CASE
+           WHEN $2 = 'rented' THEN 0
+           ELSE GREATEST(COALESCE(available_slots, 1), 1)
+         END,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1
+     RETURNING id`,
+    [id, status]
+  );
   return result.rowCount ? findById(id) : null;
 };
 const remove = async (id) => {
@@ -212,7 +224,7 @@ const remove = async (id) => {
 };
 const findMine = async (ownerId) => {
   const result = await db.query(`SELECT r.id,r.owner_id,r.title,r.description,r.price::float8 AS price,
-    r.area::float AS area,r.address,r.district,r.status,r.created_at,
+    r.area::float AS area,r.address,r.district,r.status,r.available_slots,r.created_at,
     COALESCE((SELECT json_agg(json_build_object('id',a.id,'name',a.name) ORDER BY a.id)
       FROM room_amenities ra JOIN amenities a ON a.id=ra.amenity_id WHERE ra.room_id=r.id),'[]'::json) AS amenities
     FROM rooms r WHERE r.owner_id=$1 ORDER BY r.created_at DESC,r.id DESC`,[ownerId]);

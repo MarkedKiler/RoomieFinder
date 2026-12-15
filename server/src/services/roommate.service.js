@@ -41,6 +41,10 @@ const createPost = async (userId, payload) => {
   });
 };
 
+const myPosts = async (userId) => {
+  return roommateRepository.findMine(userId);
+};
+
 const deletePost = async (currentUser, postId) => {
   const post = await roommateRepository.findById(Number(postId));
   if (!post) {
@@ -56,6 +60,7 @@ const deletePost = async (currentUser, postId) => {
 
 module.exports = {
   listPosts,
+  myPosts,
   createPost,
   deletePost,
 };

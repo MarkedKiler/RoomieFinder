@@ -24,7 +24,9 @@ export default function RoomCard({ room, showSplitPrice = false, allowSave = tru
           <span
             className={room.status === 'available' ? 'room-badge-available' : 'room-badge-rented'}
           >
-            {room.status === 'available' ? 'Còn trống' : 'Đã thuê'}
+            {room.status === 'available'
+              ? `Còn ${room.available_slots ?? 1} chỗ`
+              : 'Đã thuê'}
           </span>
 
           {room.landlord_verified && (

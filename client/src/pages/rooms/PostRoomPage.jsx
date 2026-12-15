@@ -27,6 +27,7 @@ export default function PostRoomPage() {
     address: '',
     description: '',
     status: 'available',
+    available_slots: '1',
     amenity_ids: [],
   });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -99,6 +100,14 @@ export default function PostRoomPage() {
     if (!isValidDecimal(form.area, 5, 1000)) {
       errors.area = 'Diện tích từ 5 đến 1.000 m², tối đa 2 chữ số thập phân';
     }
+    if (
+      form.available_slots === '' ||
+      !Number.isInteger(Number(form.available_slots)) ||
+      Number(form.available_slots) < 0 ||
+      Number(form.available_slots) > 50
+    ) {
+      errors.available_slots = 'Số chỗ trống phải là số nguyên từ 0 đến 50';
+    }
     if (!form.district.trim()) {
       errors.district = 'Vui lòng nhập hoặc chọn khu vực';
     }
@@ -156,7 +165,8 @@ export default function PostRoomPage() {
         district: form.district.trim(),
         address: form.address.trim(),
         description: form.description.trim() || undefined,
-        status: form.status,
+        status: Number(form.available_slots) === 0 ? 'rented' : form.status,
+        available_slots: Number(form.available_slots),
         amenity_ids: form.amenity_ids,
       });
 
@@ -288,6 +298,27 @@ export default function PostRoomPage() {
                 <option value="rented">Đã thuê</option>
               </select>
             </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="available_slots">
+              Số chỗ (slot) trống <span className="required-mark">*</span>
+            </label>
+            <input
+              id="available_slots"
+              name="available_slots"
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              className={`form-input ${fieldErrors.available_slots ? 'is-invalid' : ''}`}
+              placeholder="VD: 1"
+              value={form.available_slots}
+              onChange={handleChange}
+            />
+            {fieldErrors.available_slots && (
+              <div className="form-error">{fieldErrors.available_slots}</div>
+            )}
           </div>
 
           <div className="form-group">

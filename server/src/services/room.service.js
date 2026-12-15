@@ -62,8 +62,28 @@ const getRoomDetail = async (id) => {
   return room;
 };
 
+const normalizeSlotsAndStatus = (rawSlots, rawStatus, fallbackSlots = 1) => {
+  const requestedStatus = rawStatus === 'rented' ? 'rented' : 'available';
+  if (rawSlots === undefined || rawSlots === null || rawSlots === '') {
+    return {
+      status: requestedStatus,
+      available_slots: requestedStatus === 'rented' ? 0 : Math.max(1, Number(fallbackSlots) || 1),
+    };
+  }
+  const slots = Math.max(0, Math.floor(Number(rawSlots)));
+  if (slots === 0) {
+    return { status: 'rented', available_slots: 0 };
+  }
+  return { status: 'available', available_slots: slots };
+};
+
 const createRoom = async (currentUser, payload) => {
   const landlord = await landlordRepository.findByUserId(currentUser.id);
+  const { status, available_slots } = normalizeSlotsAndStatus(
+    payload.available_slots,
+    payload.status,
+    1
+  );
 
   return roomRepository.create({
     owner_id: currentUser.id,
@@ -74,7 +94,8 @@ const createRoom = async (currentUser, payload) => {
     area: Number(payload.area),
     address: payload.address.trim(),
     district: payload.district ? payload.district.trim() : null,
-    status: payload.status || 'available',
+    status,
+    available_slots,
     amenity_ids: Array.isArray(payload.amenity_ids) ? payload.amenity_ids : [],
   });
 };
@@ -89,12 +110,18 @@ const assertRoomOwnership = async (user, id) => {
   return room;
 };
 const updateRoom = async (user,id,payload) => {
-  await assertRoomOwnership(user,id);
+  const existing = await assertRoomOwnership(user,id);
+  const { status, available_slots } = normalizeSlotsAndStatus(
+    payload.available_slots,
+    payload.status,
+    existing.available_slots
+  );
   const data = {
     title: payload.title.trim(), description: (payload.description || '').trim() || null,
     price: Number(payload.price), area: Number(payload.area),
     address: payload.address.trim(), district: payload.district.trim(),
-    status: payload.status || 'available',
+    status,
+    available_slots,
     amenity_ids: (payload.amenity_ids || []).map(Number),
   };
   return roomRepository.update(Number(id),data);

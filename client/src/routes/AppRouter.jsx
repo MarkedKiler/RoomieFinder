@@ -10,6 +10,7 @@ import PostRoomPage from '../pages/rooms/PostRoomPage';
 import RoomDetailPage from '../pages/rooms/RoomDetailPage';
 import SavedRoomsPage from '../pages/rooms/SavedRoomsPage';
 import MyRoomsPage from '../pages/rooms/MyRoomsPage';
+import MyRoommatesPage from '../pages/rooms/MyRoommatesPage';
 import EditRoomPage from '../pages/rooms/EditRoomPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
@@ -40,6 +41,7 @@ export default function AppRouter() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/saved-rooms" element={<SavedRoomsPage />} />
             <Route path="/my-rooms" element={<MyRoomsPage />} />
+            <Route path="/my-roommates" element={<MyRoommatesPage />} />
             <Route path="/rooms/:id/edit" element={<EditRoomPage />} />
             <Route path="/landlord-profile" element={<BecomeLandlordPage />} />
           </Route>

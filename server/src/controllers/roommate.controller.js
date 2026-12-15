@@ -18,6 +18,14 @@ const createPost = asyncHandler(async (req, res) => {
   });
 });
 
+const getMyPosts = asyncHandler(async (req, res) => {
+  const posts = await roommateService.myPosts(req.user.id);
+  res.status(200).json({
+    success: true,
+    data: posts,
+  });
+});
+
 const deletePost = asyncHandler(async (req, res) => {
   await roommateService.deletePost(req.user, req.params.id);
   res.status(200).json({
@@ -28,6 +36,7 @@ const deletePost = asyncHandler(async (req, res) => {
 
 module.exports = {
   listPosts,
+  getMyPosts,
   createPost,
   deletePost,
 };

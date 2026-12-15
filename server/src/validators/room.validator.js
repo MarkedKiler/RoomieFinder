@@ -50,6 +50,11 @@ const createRoomValidator = [
     .isIn(['available', 'rented'])
     .withMessage('Trạng thái chỉ nhận available hoặc rented'),
 
+  body('available_slots')
+    .optional()
+    .isInt({ min: 0, max: 50 })
+    .withMessage('Số chỗ trống phải là số nguyên từ 0 đến 50'),
+
   body('amenity_ids')
     .optional()
     .isArray()

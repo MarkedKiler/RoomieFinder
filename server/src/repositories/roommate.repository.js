@@ -75,6 +75,21 @@ const create = async ({
   return findById(res.rows[0].id);
 };
 
+const findMine = async (userId) => {
+  const res = await db.query(
+    `SELECT rp.id, rp.user_id, rp.post_type, rp.title, rp.location,
+            rp.price::float8 AS price, rp.gender_preference, rp.description,
+            rp.contact_phone, rp.zalo_link, rp.image_url, rp.created_at, rp.updated_at,
+            u.full_name AS author_name, u.avatar_url AS author_avatar
+     FROM roommate_posts rp
+     JOIN users u ON u.id = rp.user_id
+     WHERE rp.user_id = $1
+     ORDER BY rp.created_at DESC, rp.id DESC`,
+    [userId]
+  );
+  return res.rows;
+};
+
 const removeById = async (id) => {
   const res = await db.query(
     `DELETE FROM roommate_posts
@@ -87,6 +102,7 @@ const removeById = async (id) => {
 
 module.exports = {
   findAll,
+  findMine,
   findById,
   create,
   removeById,
