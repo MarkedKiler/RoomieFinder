@@ -206,9 +206,9 @@ const update = async (id, payload) => {
 const updateStatus = async (id, status) => {
   const result = await db.query(
     `UPDATE rooms
-     SET status = $2,
+     SET status = $2::varchar,
          available_slots = CASE
-           WHEN $2 = 'rented' THEN 0
+           WHEN $2::text = 'rented' THEN 0
            ELSE GREATEST(COALESCE(available_slots, 1), 1)
          END,
          updated_at = CURRENT_TIMESTAMP
