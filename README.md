@@ -7,7 +7,7 @@ Nền tảng đăng tin tìm phòng trọ, tìm bạn ở ghép và quản lý t
 - **Frontend:** React (Vite), React Router v6, Axios, Lucide React
 - **Backend:** Node.js, Express.js, Express Validator, JWT, Bcrypt, Nodemailer
 - **Database:** PostgreSQL
-- **Tùy chọn mở rộng:** Gemini API (gợi ý mô tả phòng trọ), Gmail SMTP (gửi OTP 6 số)
+- **Tùy chọn mở rộng:** Gemini API (gợi ý mô tả phòng trọ), Google Apps Script / Brevo / Gmail SMTP (gửi OTP 6 số)
 
 ---
 
@@ -20,6 +20,7 @@ Nền tảng đăng tin tìm phòng trọ, tìm bạn ở ghép và quản lý t
    - `database/RoomieFinderDB.sql` (khởi tạo bảng và dữ liệu mẫu)
    - `database/migrations/20261214_decimal_price.sql` (hỗ trợ giá thuê & diện tích số thập phân)
    - `database/migrations/20261214_email_verification.sql` (thêm cột xác thực OTP Gmail và đánh dấu `is_verified = TRUE` cho dữ liệu mẫu)
+   - `database/migrations/20261216_room_available_slots.sql` (thêm cột số chỗ trống `available_slots` cho phòng trọ)
 
 ### 2. Cấu hình & chạy Backend (`server/`)
 
@@ -42,7 +43,10 @@ CLIENT_URL=http://localhost:5173
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 
-# Tùy chọn gửi OTP qua Gmail SMTP (nếu bỏ trống hoặc giữ mẫu, hệ thống chạy chế độ Dev OTP Fallback)
+# Tùy chọn gửi OTP (Google Apps Script Webhook cho Render, hoặc Gmail SMTP cho local)
+MAIL_WEBHOOK_URL=
+MAIL_WEBHOOK_SECRET=
+BREVO_API_KEY=
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your_gmail@gmail.com
@@ -52,8 +56,8 @@ OTP_EXPIRES_MINUTES=10
 ```
 
 > **Lưu ý về Gmail OTP:**
-> - Nếu bạn cấu hình `SMTP_USER` và `SMTP_PASS` (Gmail App Password 16 ký tự), hệ thống sẽ gửi mã OTP 6 số thật về Gmail của người đăng ký.
-> - Nếu bạn **không cấu hình** (giữ nguyên giá trị mẫu trong `.env.example` hoặc bỏ trống), server tự động bật **Dev OTP Fallback**: in mã OTP ra terminal server và hiển thị gợi ý mã OTP ngay trên màn hình xác thực để tiện kiểm thử.
+> - Khi cấu hình `MAIL_WEBHOOK_URL` (Google Apps Script), `BREVO_API_KEY` hoặc `SMTP_USER` + `SMTP_PASS`, hệ thống gửi mã OTP 6 số thật về Gmail của người đăng ký.
+> - Nếu chạy ở máy local (`development`) mà **không cấu hình** các biến trên, server tự động bật **Dev OTP Fallback**: in mã OTP ra terminal server và hiển thị gợi ý mã OTP ngay trên màn hình xác thực để tiện kiểm thử.
 
 Hash lại mật khẩu mặc định (`123456`) cho toàn bộ tài khoản mẫu trong DB:
 
@@ -115,13 +119,13 @@ node --test tests/*.test.js tests/*.test.cjs
 | Vai trò | Email mẫu | Quyền hạn chính |
 |---|---|---|
 | `admin` | `user001@roomfinder.vn` | Quản lý người dùng, phân quyền, duyệt/từ chối hồ sơ chủ trọ |
-| `landlord` | `user002@roomfinder.vn` – `user051@roomfinder.vn` | Quản lý hồ sơ chủ trọ, đăng/sửa/xóa/đổi trạng thái tin phòng |
-| `user` | `user052@roomfinder.vn` – `user100@roomfinder.vn` | Xem/tìm phòng, lưu tin, đăng tin ở ghép, quản lý hồ sơ, đăng ký làm chủ trọ |
+| `landlord` | `user002@roomfinder.vn` – `user051@roomfinder.vn` | Quản lý hồ sơ chủ trọ, đăng/sửa/xóa/đổi trạng thái & số chỗ trống tin phòng |
+| `user` | `user052@roomfinder.vn` – `user100@roomfinder.vn` | Xem/tìm phòng, lưu tin, đăng & quản lý tin ở ghép của tôi, quản lý hồ sơ, đăng ký làm chủ trọ |
 
 ### 2. Cơ chế xác thực (JWT & Gmail OTP)
 
 - Mật khẩu được hash bằng `bcrypt` (10 salt rounds) trước khi lưu vào PostgreSQL (`users.password_hash`).
-- Mỗi email chỉ được đăng ký **1 tài khoản duy nhất** (kiểm tra không phân biệt hoa/thường cả ở service lẫn unique index trong DB).
+- Mỗi email đã xác thực chỉ được dùng cho **1 tài khoản duy nhất** (kiểm tra không phân biệt hoa/thường cả ở service lẫn unique index trong DB).
 - Khi đăng ký (`POST /api/auth/register`), tài khoản mới ở trạng thái chưa xác thực (`is_verified = false`) và nhận mã OTP 6 số. Sau khi xác thực thành công (`POST /api/auth/verify-email`), server mới cấp JWT token chứa `{ id, role }`.
 - Hỗ trợ đăng nhập (`POST /api/auth/login`) bằng **Email hoặc Số điện thoại**.
 - Client lưu token trong `localStorage` và tự động đính kèm header `Authorization: Bearer <token>` qua Axios interceptor (`client/src/api/axiosClient.js`).
@@ -132,7 +136,7 @@ node --test tests/*.test.js tests/*.test.cjs
   - `verifyToken` (`server/src/middlewares/auth.middleware.js`): kiểm tra JWT hợp lệ, truy vấn lại user từ PostgreSQL và gắn `req.user = { id, role }`.
   - `requireRole(...allowedRoles)` (`server/src/middlewares/role.middleware.js`): kiểm tra vai trò; trả về `403 Forbidden` nếu không đủ quyền.
 - **Frontend:**
-  - `ProtectedRoute` (`client/src/routes/ProtectedRoute.jsx`): chặn người dùng chưa đăng nhập truy cập trang cá nhân (`/profile`, `/saved-rooms`, `/my-rooms`, `/rooms/:id/edit`, `/landlord-profile`).
+  - `ProtectedRoute` (`client/src/routes/ProtectedRoute.jsx`): chặn người dùng chưa đăng nhập truy cập trang cá nhân (`/profile`, `/saved-rooms`, `/my-rooms`, `/my-roommates`, `/rooms/:id/edit`, `/landlord-profile`).
   - `RoleRoute` (`client/src/routes/RoleRoute.jsx`): chặn người dùng không đủ vai trò (ví dụ `user` hoặc `landlord` truy cập `/admin/users` sẽ chuyển về `/403`).
   - `GuestRoute` (`client/src/routes/GuestRoute.jsx`): tự động điều hướng nếu đã đăng nhập.
 
@@ -153,9 +157,10 @@ node --test tests/*.test.js tests/*.test.cjs
 | Landlord | `GET /api/landlords/me`, `PUT /api/landlords/me` | `landlord`, `admin` | Xem & cập nhật hồ sơ chủ trọ |
 | Rooms | `GET /api/rooms`, `GET /api/rooms/filters`, `GET /api/rooms/:id` | Public | Tìm kiếm, lọc, sắp xếp, phân trang & xem chi tiết phòng |
 | Rooms | `GET /api/rooms/mine` | `landlord`, `admin` | Danh sách phòng của chủ trọ hiện tại |
-| Rooms | `POST /api/rooms`, `PUT /api/rooms/:id`, `PATCH /api/rooms/:id/status`, `DELETE /api/rooms/:id` | `landlord`, `admin` | Tạo, sửa, đổi trạng thái, xóa phòng |
+| Rooms | `POST /api/rooms`, `PUT /api/rooms/:id`, `PATCH /api/rooms/:id/status`, `DELETE /api/rooms/:id` | `landlord`, `admin` | Tạo, sửa (gồm số chỗ trống), đổi trạng thái, xóa phòng |
 | Saved | `GET /api/saved-rooms`, `POST /api/saved-rooms/:roomId`, `DELETE /api/saved-rooms/:roomId` | Đã đăng nhập | Xem, lưu và bỏ lưu phòng yêu thích |
 | Roommates | `GET /api/roommates`, `POST /api/roommates`, `DELETE /api/roommates/:id` | Public (GET) / Auth | Tìm kiếm, lọc, đăng và xóa tin tìm bạn ở ghép |
+| Roommates | `GET /api/roommates/mine` | Đã đăng nhập | Xem danh sách tin tìm bạn ở ghép của bản thân |
 | AI | `POST /api/ai/room-description` | `landlord`, `admin` | Gợi ý mô tả phòng trọ bằng Gemini AI (tùy chọn) |
 | Admin | `GET /api/admin/users` | `admin` | Danh sách user (tìm kiếm, lọc role, phân trang) |
 | Admin | `PATCH /api/admin/users/:id/role`, `DELETE /api/admin/users/:id` | `admin` | Đổi vai trò hoặc xóa tài khoản user |
