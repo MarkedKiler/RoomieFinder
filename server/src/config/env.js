@@ -13,6 +13,9 @@ const env = {
   smtpPort: Number(process.env.SMTP_PORT) || 587,
   smtpUser: process.env.SMTP_USER || '',
   smtpPass: process.env.SMTP_PASS || '',
+  brevoApiKey: process.env.BREVO_API_KEY || '',
+  mailWebhookUrl: process.env.MAIL_WEBHOOK_URL || '',
+  mailWebhookSecret: process.env.MAIL_WEBHOOK_SECRET || '',
   mailFrom: process.env.MAIL_FROM || process.env.SMTP_USER || '',
   otpExpiresMinutes: Number(process.env.OTP_EXPIRES_MINUTES) || 10,
 };
