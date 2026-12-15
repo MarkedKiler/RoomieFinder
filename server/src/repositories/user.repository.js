@@ -92,6 +92,25 @@ const create = async ({
   return result.rows[0];
 };
 
+const updateUnverifiedRegistration = async (
+  id,
+  { full_name, password_hash, phone = null, verification_code, verification_expires_at }
+) => {
+  const result = await db.query(
+    `UPDATE users
+     SET full_name = $1,
+         password_hash = $2,
+         phone = $3,
+         verification_code = $4,
+         verification_expires_at = $5,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $6 AND is_verified = FALSE
+     RETURNING ${PUBLIC_USER_FIELDS}`,
+    [full_name, password_hash, phone || null, verification_code, verification_expires_at, id]
+  );
+  return result.rows[0] || null;
+};
+
 const updateVerificationOtp = async (id, { verification_code, verification_expires_at }) => {
   const result = await db.query(
     `UPDATE users
@@ -222,6 +241,7 @@ module.exports = {
   findById,
   findByIdWithPassword,
   create,
+  updateUnverifiedRegistration,
   updateVerificationOtp,
   markEmailVerified,
   updateProfile,

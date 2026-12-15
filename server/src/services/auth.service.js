@@ -14,7 +14,7 @@ const getOtpExpiryDate = () =>
 const register = async ({ full_name, email, password, phone }) => {
   const normalizedEmail = email.trim().toLowerCase();
   const existingUser = await userRepository.findByEmail(normalizedEmail);
-  if (existingUser) {
+  if (existingUser && existingUser.is_verified) {
     throw new ApiError(409, 'Email đã được sử dụng', [
       { field: 'email', message: 'Email đã được sử dụng' },
     ]);
@@ -24,16 +24,29 @@ const register = async ({ full_name, email, password, phone }) => {
   const otpCode = generateOtpCode();
   const otpExpiresAt = getOtpExpiryDate();
 
-  const user = await userRepository.create({
-    full_name: full_name.trim(),
-    email: normalizedEmail,
-    password_hash: passwordHash,
-    phone: phone ? phone.trim() : null,
-    role: 'user',
-    is_verified: false,
-    verification_code: otpCode,
-    verification_expires_at: otpExpiresAt,
-  });
+  let user;
+  let isNewUser = false;
+  if (existingUser && !existingUser.is_verified) {
+    user = await userRepository.updateUnverifiedRegistration(existingUser.id, {
+      full_name: full_name.trim(),
+      password_hash: passwordHash,
+      phone: phone ? phone.trim() : null,
+      verification_code: otpCode,
+      verification_expires_at: otpExpiresAt,
+    });
+  } else {
+    isNewUser = true;
+    user = await userRepository.create({
+      full_name: full_name.trim(),
+      email: normalizedEmail,
+      password_hash: passwordHash,
+      phone: phone ? phone.trim() : null,
+      role: 'user',
+      is_verified: false,
+      verification_code: otpCode,
+      verification_expires_at: otpExpiresAt,
+    });
+  }
 
   let mailResult;
   try {
@@ -44,7 +57,9 @@ const register = async ({ full_name, email, password, phone }) => {
       expiresMinutes: env.otpExpiresMinutes,
     });
   } catch (err) {
-    await userRepository.removeById(user.id);
+    if (isNewUser) {
+      await userRepository.removeById(user.id);
+    }
     throw err;
   }
 
