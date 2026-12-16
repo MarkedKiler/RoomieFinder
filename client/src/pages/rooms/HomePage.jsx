@@ -290,7 +290,7 @@ export default function HomePage({ isAdvancedPage = false }) {
             <div>
               <h2 className="home-section-title">Tin tìm bạn ở ghép mới nhất</h2>
               <p className="home-section-sub">
-                Gợi ý 6 tin ở ghép gần nhất — vào Tìm bạn ở ghép để lọc và liên hệ trực tiếp
+                Gợi ý 6 tin ở ghép gần nhất — bấm vào tin để xem chi tiết và bình luận
               </p>
             </div>
             <Link to="/o-ghep" className="btn btn-outline btn-sm">
@@ -341,7 +341,10 @@ export default function HomePage({ isAdvancedPage = false }) {
                           <h3 className="room-card-title" title={post.title}>
                             {post.title}
                           </h3>
-                          <p className="room-card-address" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <p
+                            className="room-card-address"
+                            style={{ display: 'flex', alignItems: 'center', gap: 5 }}
+                          >
                             <MapPin size={13} style={{ flexShrink: 0 }} />
                             <span>{post.location}</span>
                           </p>

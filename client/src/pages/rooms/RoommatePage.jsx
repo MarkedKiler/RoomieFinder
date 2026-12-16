@@ -1,6 +1,6 @@
 import { isValidDecimal } from '../../utils/decimalValues';
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -66,7 +66,10 @@ export default function RoommatePage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  const [selectedPost, setSelectedPost] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedPost, setSelectedPost] = useState(
+    () => location.state?.selectedPost || null
+  );
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const [form, setForm] = useState({
@@ -110,6 +113,24 @@ export default function RoommatePage() {
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
+
+  const closeDetailModal = useCallback(() => {
+    setSelectedPost(null);
+    if (searchParams.get('postId')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('postId');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const postIdParam = searchParams.get('postId');
+    if (!postIdParam || selectedPost || posts.length === 0) return;
+    const matched = posts.find((p) => String(p.id) === String(postIdParam));
+    if (matched) {
+      setSelectedPost(matched);
+    }
+  }, [searchParams, posts, selectedPost]);
 
   const handleOpenCreateModal = () => {
     if (!isAuthenticated) {
@@ -195,7 +216,7 @@ export default function RoommatePage() {
     if (!window.confirm('Bạn có chắc muốn xóa tin tìm bạn ở ghép này?')) return;
     try {
       const res = await roommateApi.deletePost(post.id);
-      setSelectedPost(null);
+      closeDetailModal();
       setFeedback({ type: 'success', message: res.message || 'Đã xóa tin đăng' });
       fetchPosts();
     } catch (err) {
@@ -617,7 +638,7 @@ export default function RoommatePage() {
       )}
 
       {selectedPost && (
-        <div className="modal-backdrop" onClick={() => setSelectedPost(null)}>
+        <div className="modal-backdrop" onClick={closeDetailModal}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <span
@@ -631,7 +652,7 @@ export default function RoommatePage() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => setSelectedPost(null)}
+                onClick={closeDetailModal}
                 aria-label="Đóng"
               >
                 <X size={20} />
