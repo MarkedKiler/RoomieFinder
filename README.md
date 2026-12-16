@@ -21,6 +21,7 @@ Nền tảng đăng tin tìm phòng trọ, tìm bạn ở ghép và quản lý t
    - `database/migrations/20261214_decimal_price.sql` (hỗ trợ giá thuê & diện tích số thập phân)
    - `database/migrations/20261214_email_verification.sql` (thêm cột xác thực OTP Gmail và đánh dấu `is_verified = TRUE` cho dữ liệu mẫu)
    - `database/migrations/20261216_room_available_slots.sql` (thêm cột số chỗ trống `available_slots` cho phòng trọ)
+   - `database/migrations/20261216_comments_and_seed.sql` (tạo bảng `comments` và seed bình luận mẫu)
 
 ### 2. Cấu hình & chạy Backend (`server/`)
 
@@ -161,10 +162,12 @@ node --test tests/*.test.js tests/*.test.cjs
 | Saved | `GET /api/saved-rooms`, `POST /api/saved-rooms/:roomId`, `DELETE /api/saved-rooms/:roomId` | Đã đăng nhập | Xem, lưu và bỏ lưu phòng yêu thích |
 | Roommates | `GET /api/roommates`, `POST /api/roommates`, `DELETE /api/roommates/:id` | Public (GET) / Auth | Tìm kiếm, lọc, đăng và xóa tin tìm bạn ở ghép |
 | Roommates | `GET /api/roommates/mine` | Đã đăng nhập | Xem danh sách tin tìm bạn ở ghép của bản thân |
+| Comments | `GET /api/comments?targetType=&targetId=` | Public | Lấy danh sách bình luận của phòng trọ hoặc tin ở ghép |
+| Comments | `POST /api/comments`, `DELETE /api/comments/:id` | Đã đăng nhập | Đăng bình luận mới hoặc xóa bình luận (chính chủ / admin) |
 | AI | `POST /api/ai/room-description` | `landlord`, `admin` | Gợi ý mô tả phòng trọ bằng Gemini AI (tùy chọn) |
 | Admin | `GET /api/admin/users` | `admin` | Danh sách user (tìm kiếm, lọc role, phân trang) |
 | Admin | `PATCH /api/admin/users/:id/role`, `DELETE /api/admin/users/:id` | `admin` | Đổi vai trò hoặc xóa tài khoản user |
-| Admin | `PATCH /api/admin/landlords/:id/verify`, `DELETE /api/admin/landlords/:id/reject` | `admin` | Duyệt / hủy duyệt hoặc từ chối đơn đăng ký chủ trọ |
+| Admin | `PATCH /api/admin/landlords/:id/verify`, `DELETE /api/admin/landlords/:id/reject` | `admin` | Duyệt / hủy duyệt hoặc từ chối đơn chủ trọ (tự động gửi Gmail thông báo) |
 
 ### Format lỗi thống nhất
 

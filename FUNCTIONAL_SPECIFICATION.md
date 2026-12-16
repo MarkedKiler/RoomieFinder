@@ -73,5 +73,9 @@ Hệ thống hỗ trợ 3 vai trò chính (lưu tại `users.role`):
 - **Danh sách người dùng (`GET /api/admin/users`):** Tìm kiếm theo tên/email, lọc theo vai trò, phân trang và hiển thị đủ 4 trạng thái (`loading`, `empty`, `error`, `success`).
 - **Thay đổi vai trò (`PATCH /api/admin/users/:id/role`)** và **Xóa tài khoản (`DELETE /api/admin/users/:id`)** (có chặn tự thao tác lên chính mình).
 - **Xử lý hồ sơ chủ trọ:**
-  - **Duyệt / Hủy duyệt (`PATCH /api/admin/landlords/:id/verify`):** Xác minh hồ sơ chủ trọ.
-  - **Từ chối đơn đăng ký (`DELETE /api/admin/landlords/:id/reject`):** Xóa hồ sơ `landlords` đang chờ duyệt và trả vai trò tài khoản về `user` mà vẫn giữ nguyên tài khoản người dùng.
+  - **Duyệt / Hủy duyệt (`PATCH /api/admin/landlords/:id/verify`):** Xác minh hồ sơ chủ trọ và gửi Gmail thông báo chúc mừng khi phê duyệt.
+  - **Từ chối đơn đăng ký (`DELETE /api/admin/landlords/:id/reject`):** Xóa hồ sơ `landlords` đang chờ duyệt, trả vai trò tài khoản về `user` (giữ nguyên tài khoản) và gửi Gmail thông báo lý do/kết quả từ chối.
+
+### H. Bình luận bài đăng (`/rooms/:id`, `/o-ghep`)
+- Hỗ trợ bình luận dùng chung cho cả **Phòng trọ** (`target_type = 'room'`) và **Tin tìm bạn ở ghép** (`target_type = 'roommate'`).
+- Khách vãng lai xem được bình luận; người dùng đã đăng nhập có thể gửi bình luận mới (`POST /api/comments`) và xóa bình luận của chính mình (Admin có quyền xóa mọi bình luận).
