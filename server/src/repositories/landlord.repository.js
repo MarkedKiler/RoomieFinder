@@ -120,13 +120,37 @@ const updateVerifyStatus = async (id, isVerified) => {
      RETURNING ${LANDLORD_FIELDS}`,
     [isVerified, id]
   );
-  return result.rows[0] || null;
+  const landlord = result.rows[0];
+  if (!landlord) return null;
+
+  const userRes = await db.query(
+    `SELECT email, full_name FROM users WHERE id = $1`,
+    [landlord.user_id]
+  );
+  return {
+    ...landlord,
+    user_email: userRes.rows[0]?.email || null,
+    user_full_name: userRes.rows[0]?.full_name || null,
+  };
 };
 
 const rejectApplicationById = async (id) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
+
+    const infoRes = await client.query(
+      `SELECT l.id, l.user_id, l.display_name, u.email AS user_email, u.full_name AS user_full_name
+       FROM landlords l
+       JOIN users u ON u.id = l.user_id
+       WHERE l.id = $1`,
+      [id]
+    );
+    const info = infoRes.rows[0] || null;
+    if (!info) {
+      await client.query('ROLLBACK');
+      return null;
+    }
 
     await client.query(
       `UPDATE rooms
@@ -135,29 +159,18 @@ const rejectApplicationById = async (id) => {
       [id]
     );
 
-    const deletedResult = await client.query(
-      `DELETE FROM landlords
-       WHERE id = $1
-       RETURNING id, user_id, display_name`,
-      [id]
-    );
-
-    const deleted = deletedResult.rows[0] || null;
-    if (!deleted) {
-      await client.query('ROLLBACK');
-      return null;
-    }
+    await client.query(`DELETE FROM landlords WHERE id = $1`, [id]);
 
     await client.query(
       `UPDATE users
        SET role = 'user',
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1 AND role = 'landlord'`,
-      [deleted.user_id]
+      [info.user_id]
     );
 
     await client.query('COMMIT');
-    return deleted;
+    return info;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

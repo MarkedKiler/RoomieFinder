@@ -18,6 +18,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { formatPrice, getRoomPhoto } from '../../utils/roomHelpers';
 import Loading from '../../components/common/Loading';
 import ErrorState from '../../components/common/ErrorState';
+import CommentSection from '../../components/common/CommentSection';
 
 export default function RoomDetailPage() {
   const { id } = useParams();
@@ -176,6 +177,8 @@ export default function RoomDetailPage() {
               </p>
             )}
           </div>
+
+          <CommentSection targetType="room" targetId={room.id} />
         </div>
 
         <aside className="card" style={{ position: 'sticky', top: 88 }}>

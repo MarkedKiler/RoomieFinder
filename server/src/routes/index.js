@@ -28,5 +28,6 @@ router.use('/rooms', require('./room.routes'));
 router.use('/saved-rooms', require('./saved-room.routes'));
 router.use('/ai', require('./ai.routes'));
 router.use('/roommates', require('./roommate.routes'));
+router.use('/comments', require('./comment.routes'));
 
 module.exports = router;

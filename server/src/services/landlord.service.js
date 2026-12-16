@@ -1,5 +1,6 @@
 const ApiError = require('../utils/ApiError');
 const { signToken } = require('../utils/jwt');
+const { sendLandlordDecisionEmail } = require('../utils/mailer');
 const landlordRepository = require('../repositories/landlord.repository');
 
 const registerLandlord = async (currentUser, payload) => {
@@ -60,6 +61,20 @@ const verifyLandlordByAdmin = async (landlordId, isVerified) => {
   if (!updated) {
     throw new ApiError(404, 'Không tìm thấy hồ sơ chủ trọ');
   }
+
+  if (isVerified && updated.user_email) {
+    try {
+      await sendLandlordDecisionEmail({
+        to: updated.user_email,
+        fullName: updated.user_full_name,
+        displayName: updated.display_name,
+        approved: true,
+      });
+    } catch (err) {
+      console.warn('[MAILER] Không gửi được email duyệt chủ trọ:', err.message);
+    }
+  }
+
   return updated;
 };
 
@@ -68,6 +83,20 @@ const rejectLandlordByAdmin = async (landlordId) => {
   if (!rejected) {
     throw new ApiError(404, 'Không tìm thấy hồ sơ chủ trọ');
   }
+
+  if (rejected.user_email) {
+    try {
+      await sendLandlordDecisionEmail({
+        to: rejected.user_email,
+        fullName: rejected.user_full_name,
+        displayName: rejected.display_name,
+        approved: false,
+      });
+    } catch (err) {
+      console.warn('[MAILER] Không gửi được email từ chối chủ trọ:', err.message);
+    }
+  }
+
   return rejected;
 };
 

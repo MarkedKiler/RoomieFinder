@@ -1,6 +1,6 @@
 import { isValidDecimal } from '../../utils/decimalValues';
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -24,6 +24,7 @@ import { getRoomPhoto } from '../../utils/roomHelpers';
 import Loading from '../../components/common/Loading';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import CommentSection from '../../components/common/CommentSection';
 
 const GENDER_LABELS = {
   any: 'Nam / Nữ đều được',
@@ -65,10 +66,7 @@ export default function RoommatePage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedPost, setSelectedPost] = useState(
-    () => location.state?.selectedPost || null
-  );
+  const [selectedPost, setSelectedPost] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   const [form, setForm] = useState({
@@ -112,24 +110,6 @@ export default function RoommatePage() {
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
-
-  const closeDetailModal = useCallback(() => {
-    setSelectedPost(null);
-    if (searchParams.get('postId')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('postId');
-      setSearchParams(next, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
-  useEffect(() => {
-    const postIdParam = searchParams.get('postId');
-    if (!postIdParam || selectedPost || posts.length === 0) return;
-    const matched = posts.find((p) => String(p.id) === String(postIdParam));
-    if (matched) {
-      setSelectedPost(matched);
-    }
-  }, [searchParams, posts, selectedPost]);
 
   const handleOpenCreateModal = () => {
     if (!isAuthenticated) {
@@ -215,7 +195,7 @@ export default function RoommatePage() {
     if (!window.confirm('Bạn có chắc muốn xóa tin tìm bạn ở ghép này?')) return;
     try {
       const res = await roommateApi.deletePost(post.id);
-      closeDetailModal();
+      setSelectedPost(null);
       setFeedback({ type: 'success', message: res.message || 'Đã xóa tin đăng' });
       fetchPosts();
     } catch (err) {
@@ -637,7 +617,7 @@ export default function RoommatePage() {
       )}
 
       {selectedPost && (
-        <div className="modal-backdrop" onClick={closeDetailModal}>
+        <div className="modal-backdrop" onClick={() => setSelectedPost(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <span
@@ -651,7 +631,7 @@ export default function RoommatePage() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={closeDetailModal}
+                onClick={() => setSelectedPost(null)}
                 aria-label="Đóng"
               >
                 <X size={20} />
@@ -741,6 +721,8 @@ export default function RoommatePage() {
                 )}
               </div>
             </div>
+
+            <CommentSection targetType="roommate" targetId={selectedPost.id} />
           </div>
         </div>
       )}

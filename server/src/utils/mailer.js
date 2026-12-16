@@ -105,6 +105,36 @@ const sendViaBrevo = async ({ to, subject, text, html }) => {
   }
 };
 
+const sendEmail = async ({ to, subject, text, html }) => {
+  if (isWebhookConfigured()) {
+    await sendViaWebhook({ to, subject, text, html });
+    return { sentViaEmail: true };
+  }
+
+  if (isBrevoConfigured()) {
+    await sendViaBrevo({ to, subject, text, html });
+    return { sentViaEmail: true };
+  }
+
+  if (!isSmtpConfigured()) {
+    console.info(`[MAILER DEMO] Chưa cấu hình mail server — Tới: ${to} | Chủ đề: ${subject}`);
+    return { sentViaEmail: false };
+  }
+
+  const transporter = getTransporter();
+  const fromAddress = env.mailFrom || env.smtpUser;
+
+  await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject,
+    text,
+    html,
+  });
+
+  return { sentViaEmail: true };
+};
+
 const sendVerificationOtpEmail = async ({ to, fullName, otpCode, expiresMinutes = 10 }) => {
   const subject = `[Tiện Trọ] Mã OTP xác thực tài khoản: ${otpCode}`;
   const text = `Xin chào ${fullName || 'bạn'}, mã OTP xác thực tài khoản của bạn là: ${otpCode} (hiệu lực ${expiresMinutes} phút).`;
@@ -122,38 +152,47 @@ const sendVerificationOtpEmail = async ({ to, fullName, otpCode, expiresMinutes 
     </div>
   `;
 
-  if (isWebhookConfigured()) {
-    await sendViaWebhook({ to, subject, text, html });
-    return { sentViaEmail: true };
-  }
-
-  if (isBrevoConfigured()) {
-    await sendViaBrevo({ to, subject, text, html });
-    return { sentViaEmail: true };
-  }
-
-  if (!isSmtpConfigured()) {
-    console.info(
-      `[MAILER DEMO] Chưa cấu hình SMTP trong server/.env — OTP cho ${to}: ${otpCode} (hiệu lực ${expiresMinutes} phút)`
-    );
+  const result = await sendEmail({ to, subject, text, html });
+  if (!result.sentViaEmail) {
+    console.info(`[MAILER DEMO] OTP xác thực cho ${to}: ${otpCode}`);
     return {
       sentViaEmail: false,
       devOtp: env.nodeEnv !== 'production' ? otpCode : undefined,
     };
   }
+  return result;
+};
 
-  const transporter = getTransporter();
-  const fromAddress = env.mailFrom || env.smtpUser;
+const sendLandlordDecisionEmail = async ({ to, fullName, displayName, approved }) => {
+  if (!to) return { sentViaEmail: false };
 
-  await transporter.sendMail({
-    from: fromAddress,
-    to,
-    subject,
-    text,
-    html,
-  });
+  const subject = approved
+    ? `[Tiện Trọ] Hồ sơ chủ trọ "${displayName}" đã được phê duyệt`
+    : `[Tiện Trọ] Đơn đăng ký chủ trọ "${displayName}" đã bị từ chối`;
 
-  return { sentViaEmail: true };
+  const text = approved
+    ? `Xin chào ${fullName || 'bạn'}, hồ sơ chủ trọ "${displayName}" của bạn đã được quản trị viên phê duyệt. Bạn có thể đăng tin cho thuê ngay trên Tiện Trọ.`
+    : `Xin chào ${fullName || 'bạn'}, đơn đăng ký chủ trọ "${displayName}" của bạn chưa đạt yêu cầu và đã bị từ chối. Tài khoản người dùng của bạn vẫn hoạt động bình thường và bạn có thể cập nhật đăng ký lại sau.`;
+
+  const html = approved
+    ? `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #bbf7d0; border-radius: 12px;">
+        <h2 style="color: #16a34a; margin-top: 0;">Chúc mừng! Hồ sơ chủ trọ đã được duyệt</h2>
+        <p>Xin chào <strong>${fullName || 'bạn'}</strong>,</p>
+        <p>Hồ sơ chủ trọ <strong>${displayName}</strong> của bạn đã được quản trị viên xác minh thành công.</p>
+        <p>Tin phòng của bạn sẽ hiển thị huy hiệu <strong>Đã xác thực</strong> để tăng độ tin cậy với người tìm trọ.</p>
+      </div>
+    `
+    : `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #fecaca; border-radius: 12px;">
+        <h2 style="color: #dc2626; margin-top: 0;">Thông báo đơn đăng ký chủ trọ</h2>
+        <p>Xin chào <strong>${fullName || 'bạn'}</strong>,</p>
+        <p>Rất tiếc, đơn đăng ký chủ trọ <strong>${displayName}</strong> của bạn chưa được phê duyệt và đã bị từ chối.</p>
+        <p>Tài khoản của bạn vẫn được giữ nguyên với vai trò <strong>Người tìm trọ</strong>. Bạn có thể kiểm tra lại thông tin (CCCD, SĐT, địa chỉ) và gửi đăng ký mới bất kỳ lúc nào.</p>
+      </div>
+    `;
+
+  return sendEmail({ to, subject, text, html });
 };
 
 module.exports = {
@@ -161,4 +200,5 @@ module.exports = {
   isBrevoConfigured,
   isSmtpConfigured,
   sendVerificationOtpEmail,
+  sendLandlordDecisionEmail,
 };
